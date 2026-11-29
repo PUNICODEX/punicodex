@@ -3188,11 +3188,27 @@ const STORE_LEGACY_IDS = new Set([
 // === END GENERATED STORE_LEGACY_IDS ===
 
 export const config = {
-  // Run on all paths except the Scholars API. Scholars uses vercel.json
-  // rewrites to a single handler, and the middleware's fetch(request)
-  // pass-through does not correctly dispatch to it.
-  matcher: '/((?!api/v1/scholars/).*)',
+  // Run on all paths except:
+  // - the Scholars API (served via vercel.json rewrites to a single handler);
+  // - static asset prefixes that never need domain routing or path
+  //   canonicalization. Every matcher hit bills a middleware invocation, and
+  //   css/js/fonts/media are the highest-volume requests on the site. On
+  //   direct-serve domains these prefixes resolve identically with or
+  //   without the middleware (root-relative shared assets).
+  matcher:
+    '/((?!api/v1/scholars/|css/|js/|assets/fonts/|assets/brand/|sites/[^/]+/assets/|sw\\.js|favicon\\.ico).*)',
 };
+
+// Internal rewrite WITHOUT proxying: the edge serves the target directly and
+// the response body never streams through this middleware. The previous
+// fetch()-pass-through pattern billed every response byte as Fast Origin
+// Transfer and double-counted invocations — on a static site that was the
+// single largest line item on the bill.
+function rewriteTo(url) {
+  return new Response(null, {
+    headers: { 'x-middleware-rewrite': url.toString() },
+  });
+}
 
 export default function middleware(request) {
   const url = new URL(request.url);
@@ -3223,7 +3239,7 @@ export default function middleware(request) {
     }
     const rewritten = new URL(request.url);
     rewritten.pathname += '/';
-    return fetch(rewritten);
+    return rewriteTo(rewritten);
   }
 
   // Skip API routes — let Vercel Functions handle them
@@ -3237,7 +3253,7 @@ export default function middleware(request) {
         },
       });
     }
-    return fetch(request);
+    return; // pass through to the function without proxying
   }
 
   // STRATA moved out of the About-adjacent "origins" namespace. Keep old
@@ -3402,10 +3418,10 @@ export default function middleware(request) {
     // pages reference mascots/composites relative to /sites/{id}/assets/,
     // and those depend on the prefixing below.
     if (/^\/(js|css)\//.test(url.pathname) || /^\/assets\/(fonts|brand)\//.test(url.pathname)) {
-      return fetch(url);
+      return; // shared root asset — pass through untouched
     }
     url.pathname = '/sites/' + directId + url.pathname;
-    return fetch(url);
+    return rewriteTo(url);
   }
 
   // ─── 1. External-domain redirects ──────────────────────────────────
@@ -3487,9 +3503,9 @@ export default function middleware(request) {
     const prefix = '/' + potentialId;
     if (url.pathname === prefix || url.pathname.startsWith(prefix + '/')) {
       url.pathname = '/sites' + url.pathname;
-      return fetch(url);
+      return rewriteTo(url);
     }
   }
 
-  return fetch(request);
+  return; // pass through without proxying the response
 }

@@ -16,12 +16,19 @@ const path = require('node:path');
 
 const SRC = path.join(__dirname, '..', 'middleware.js');
 
-// Fetch pass-throughs are how the middleware says "serve this instead" — stub
-// global fetch to capture the URL it would fetch instead of hitting network.
-const realFetch = globalThis.fetch;
-globalThis.fetch = async (input) => ({
-  __fetched: String(input instanceof Request ? input.url : input),
-});
+// The middleware signals its two non-redirect outcomes without network I/O:
+//   - internal rewrite: a Response carrying the x-middleware-rewrite header
+//   - pass-through:     returns undefined (the edge continues to the origin)
+// (The old fetch()-pass-through pattern proxied every response body through
+// the middleware and billed it as Fast Origin Transfer — it is gone, and this
+// suite must never see it return.)
+function rewrittenTo(res) {
+  if (!res || typeof res.headers?.get !== 'function') return null;
+  return res.headers.get('x-middleware-rewrite');
+}
+function isPassThrough(res) {
+  return res === undefined || res === null;
+}
 
 let middleware;
 let domainMap;
@@ -124,11 +131,12 @@ async function run() {
 
   await test('direct-serve domain serves the temple in place (no redirect)', async () => {
     const res = await middleware(req('https://helheimr.com/lore/'));
-    assert.ok(res.__fetched, 'must be a fetch pass-through, not a redirect');
-    assert.ok(res.__fetched.includes('/sites/helheimr/lore/'), res.__fetched);
+    const target = rewrittenTo(res);
+    assert.ok(target, 'must be an internal rewrite, not a redirect');
+    assert.ok(target.includes('/sites/helheimr/lore/'), target);
     // Root-relative static assets are served from the project root.
     const asset = await middleware(req('https://helheimr.com/js/temple-base.js'));
-    assert.ok(asset.__fetched.endsWith('/js/temple-base.js'), asset.__fetched);
+    assert.ok(isPassThrough(asset), 'shared /js asset must pass through untouched');
   });
 
   await test('legacy archetype paths 301 to the current canonical id', async () => {
@@ -139,8 +147,9 @@ async function run() {
 
   await test('clean archetype URLs rewrite internally to /sites/{id}', async () => {
     const res = await middleware(req('https://punicodex.com/zeus/gallery/'));
-    assert.ok(res.__fetched, 'must be a fetch pass-through');
-    assert.ok(res.__fetched.includes('/sites/zeus/gallery/'), res.__fetched);
+    const target = rewrittenTo(res);
+    assert.ok(target, 'must be an internal rewrite');
+    assert.ok(target.includes('/sites/zeus/gallery/'), target);
   });
 
   await test('base-temple clean URLs rewrite internally to /sites/{id}', async () => {
@@ -148,8 +157,9 @@ async function run() {
     // historically these 404ed at the clean URL.
     for (const id of ['marduk', 'korinthos']) {
       const res = await middleware(req(`https://punicodex.com/${id}/`));
-      assert.ok(res.__fetched, `${id}: must be a fetch pass-through`);
-      assert.ok(res.__fetched.includes(`/sites/${id}/`), res.__fetched);
+      const target = rewrittenTo(res);
+      assert.ok(target, `${id}: must be an internal rewrite`);
+      assert.ok(target.includes(`/sites/${id}/`), target);
     }
   });
 
@@ -169,7 +179,7 @@ async function run() {
     const failures = [];
     for (const entry of LEXICON) {
       const res = await middleware(req(`https://punicodex.com/${entry.id}/`));
-      if (!res.__fetched?.includes(`/sites/${entry.id}/`)) {
+      if (!rewrittenTo(res)?.includes(`/sites/${entry.id}/`)) {
         failures.push(entry.id);
       }
     }
@@ -202,8 +212,7 @@ async function run() {
 
   await test('/sites/{id}/assets/* passes through untouched (media proxy)', async () => {
     const res = await middleware(req('https://punicodex.com/sites/zeus/assets/mascot.png'));
-    assert.ok(res.__fetched, 'assets must not redirect');
-    assert.ok(res.__fetched.includes('/sites/zeus/assets/mascot.png'), res.__fetched);
+    assert.ok(isPassThrough(res), 'assets must pass through, not redirect or rewrite');
   });
 
   await test('legacy /store/{collection}/* 301s to the merch tree (Phase B Reliquary)', async () => {
@@ -241,7 +250,7 @@ async function run() {
       '/store/no-such-collection/',
     ]) {
       const res = await middleware(req(`https://punicodex.com${p}`));
-      assert.ok(res.__fetched, `${p}: must pass through, got status ${res.status}`);
+      assert.ok(isPassThrough(res), `${p}: must pass through, got ${res?.status ?? typeof res}`);
     }
   });
 
@@ -270,7 +279,7 @@ async function run() {
       'https://punicodex.com/pantheon/strata/?utm=old'
     );
     const canonical = await middleware(req('https://punicodex.com/pantheon/strata/'));
-    assert.ok(canonical.__fetched, 'canonical STRATA path must not redirect again');
+    assert.ok(isPassThrough(canonical), 'canonical STRATA path must not redirect again');
   });
 
   await test('STORE_LEGACY_IDS matches the catalog collections exhaustively', async () => {
@@ -319,14 +328,14 @@ async function run() {
 
   await test('API calls without trailing slash are shimmed internally (no 308)', async () => {
     const res = await middleware(req('https://punicodex.com/api/v1/names'));
-    assert.ok(res.__fetched, 'must be a fetch pass-through');
-    assert.ok(res.__fetched.includes('/api/v1/names/'), res.__fetched);
+    const target = rewrittenTo(res);
+    assert.ok(target, 'must be an internal rewrite');
+    assert.ok(target.includes('/api/v1/names/'), target);
   });
 
   await test('unknown hosts and paths pass through untouched', async () => {
     const res = await middleware(req('https://example.com/anything'));
-    assert.ok(res.__fetched);
-    assert.ok(!res.__fetched.includes('/sites/'), res.__fetched);
+    assert.ok(isPassThrough(res), 'unknown host/path must pass through');
   });
 
   await test('every DOMAIN_MAP entry routes to a live temple path (exhaustive)', async () => {
@@ -348,7 +357,6 @@ async function run() {
     assert.deepStrictEqual(failures.slice(0, 10), [], `${failures.length} routing failures`);
   });
 
-  globalThis.fetch = realFetch;
   console.log(
     `\nMiddleware Execution: ${passed} passed, ${failed} failed (${domainMap.size} domains swept)`
   );
@@ -356,7 +364,6 @@ async function run() {
 }
 
 run().catch((err) => {
-  globalThis.fetch = realFetch;
   console.error(err);
   process.exit(1);
 });
