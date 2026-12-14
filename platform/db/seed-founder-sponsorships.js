@@ -15,7 +15,8 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const cheerio = require('cheerio');
+const { ARCHETYPES } = require('../../js/archetypes-v2.js');
+const FLAGSHIP_DATA = require('../../scripts/flagship-data.json');
 const operational = require('./operational');
 const { FOUNDER_EMAIL, FOUNDER_PLACEMENTS } = require('./founder-sponsorships');
 const studio = require('../api/sponsorship-studio');
@@ -33,6 +34,33 @@ const ACTIVE_STATUSES = [
   'live',
 ];
 
+const SLOT_TYPES = [
+  'Banner',
+  'Box',
+  'Box',
+  'Banner',
+  'Box',
+  'Box',
+  'Banner',
+  'Box',
+  'Box',
+  'Banner',
+  'Box',
+  'Box',
+  'Banner',
+];
+
+// Mirrors SLOT_PRICES_CENTS / FULLPAGE_PRICES_CENTS in scripts/create-flagship.js.
+// Kept metadata-only so @vercel/nft never globs sites/**/index.html into Lambdas.
+const SLOT_PRICES_CENTS = {
+  SSS: [75000, 30000, 26000, 47000, 20000, 15000, 27000, 11000, 9000, 16000, 7000, 6000, 11000],
+  S: [37500, 15000, 13000, 23500, 10000, 7500, 13500, 5500, 4500, 8000, 3500, 3000, 5500],
+  A: [22500, 9000, 7800, 14100, 6000, 4500, 8100, 3300, 2700, 4800, 2100, 1800, 3300],
+  B: [15000, 6000, 5200, 9400, 4000, 3000, 5400, 2200, 1800, 3200, 1400, 1200, 2200],
+  C: [7500, 3000, 2600, 4700, 2000, 1500, 2700, 1100, 900, 1600, 700, 600, 1100],
+};
+const FULLPAGE_PRICES_CENTS = { SSS: 250000, S: 125000, A: 75000, B: 50000, C: 25000 };
+
 function creativePublicPath(entry) {
   return `/assets/founder-sponsorships/${entry.key}.webp`;
 }
@@ -43,45 +71,65 @@ function addMonthsIso(date, months) {
   return next.toISOString();
 }
 
+function slugify(text) {
+  return text
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-zA-Z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .toLowerCase();
+}
+
+function buildTempleSlotDefinitions(templeId) {
+  const archetype = ARCHETYPES.find((entry) => entry.id === templeId && entry.built !== false);
+  if (!archetype) return null;
+  const tier = archetype.rentalTier || 'B';
+  const prices = SLOT_PRICES_CENTS[tier] || SLOT_PRICES_CENTS.B;
+  const fullpagePrice = FULLPAGE_PRICES_CENTS[tier] || FULLPAGE_PRICES_CENTS.B;
+  const names = FLAGSHIP_DATA.slotNames?.[templeId];
+  if (names && names.length !== SLOT_TYPES.length) {
+    throw new Error(`Slot-name registry for ${templeId} has ${names.length} entries, expected 13`);
+  }
+
+  const slots = SLOT_TYPES.map((type, index) => {
+    const name = names?.[index] || `${archetype.unicode || templeId} ${type} ${index + 1}`;
+    const isBanner = type === 'Banner';
+    return {
+      sortOrder: index + 1,
+      name,
+      slug: `${templeId}-${slugify(name)}`,
+      width: isBanner ? 1200 : 600,
+      height: isBanner ? 400 : 600,
+      aspectRatio: isBanner ? '1200:400' : '600:600',
+      priceCents: prices[index],
+      isBundle: 0,
+    };
+  });
+  slots.push({
+    sortOrder: 14,
+    name: 'Full Page Takeover',
+    slug: `${templeId}-full-page-takeover`,
+    width: 1200,
+    height: 400,
+    aspectRatio: null,
+    priceCents: fullpagePrice,
+    isBundle: 1,
+  });
+  return slots;
+}
+
 async function ensureTempleSlots(h, templeId) {
   const existing = await h.get('SELECT COUNT(*) AS c FROM ad_slots WHERE site_slug = $1', [
     templeId,
   ]);
   if (Number(existing?.c || 0) >= 14) return;
 
-  const htmlPath = path.join(ROOT, 'sites', templeId, 'index.html');
-  if (!fs.existsSync(htmlPath)) return;
-  const $ = cheerio.load(fs.readFileSync(htmlPath, 'utf8'));
-  const parsed = [];
-  $('.space-slot').each((_idx, el) => {
-    const $el = $(el);
-    const sortOrder = Number.parseInt($el.attr('data-space'), 10);
-    const priceCents = Number.parseInt($el.attr('data-price-cents'), 10);
-    const isBundle = $el.attr('data-bundle') === '1' || $el.hasClass('space-slot--fullpage');
-    const name = isBundle ? 'Full Page Takeover' : $el.find('.space-name').first().text().trim();
-    const dims = isBundle
-      ? { width: 1200, height: 800 }
-      : $el
-          .find('.space-dims')
-          .first()
-          .text()
-          .match(/(\d+)\s*×\s*(\d+)/);
-    if (sortOrder >= 1 && sortOrder <= 14 && Number.isFinite(priceCents) && name && dims) {
-      parsed.push({
-        sortOrder,
-        name,
-        width: Number(dims[1]),
-        height: Number(dims[2]),
-        priceCents,
-        isBundle: isBundle ? 1 : 0,
-      });
-    }
-  });
-  if (parsed.length !== 14) return;
+  const parsed = buildTempleSlotDefinitions(templeId);
+  if (!parsed) return;
 
-  const maxRow = await h.get('SELECT COALESCE(MAX(id), 0) AS max_id FROM ad_slots');
+  const maxRow = await h.get('SELECT COALESCE(MAX(id), 0) AS max_id FROM ad_slots', []);
   let nextId = Number(maxRow?.max_id || 0);
-  const bundleId = parsed.find((s) => s.isBundle);
+  const bundle = parsed.find((s) => s.isBundle);
   for (const slot of parsed) {
     const present = await h.get(
       'SELECT id FROM ad_slots WHERE site_slug = $1 AND sort_order = $2',
@@ -89,31 +137,28 @@ async function ensureTempleSlots(h, templeId) {
     );
     if (present) continue;
     nextId += 1;
-    const slug = `${templeId}-${slot.name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')}`;
     await h.run(
       `INSERT INTO ad_slots (id, name, slug, width, height, price_cents, aspect_ratio, sort_order, is_bundle, site_slug)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
       [
         nextId,
         slot.name,
-        slug,
+        slot.slug,
         slot.width,
         slot.height,
         slot.priceCents,
-        `${slot.width}:${slot.height}`,
+        slot.aspectRatio,
         slot.sortOrder,
         slot.isBundle,
         templeId,
       ]
     );
   }
-  if (bundleId) {
-    const bundle = await h.get('SELECT id FROM ad_slots WHERE site_slug = $1 AND is_bundle = 1', [
-      templeId,
-    ]);
+  if (bundle) {
+    const bundleRow = await h.get(
+      'SELECT id FROM ad_slots WHERE site_slug = $1 AND is_bundle = 1',
+      [templeId]
+    );
     const members = await h.all(
       'SELECT id FROM ad_slots WHERE site_slug = $1 AND is_bundle = 0 ORDER BY sort_order',
       [templeId]
@@ -121,7 +166,7 @@ async function ensureTempleSlots(h, templeId) {
     for (const member of members) {
       await h.run(
         'INSERT INTO bundle_members (bundle_slot_id, member_slot_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
-        [bundle.id, member.id]
+        [bundleRow.id, member.id]
       );
     }
   }
@@ -435,4 +480,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { seedFounderSponsorships, ensureTempleSlots };
+module.exports = { seedFounderSponsorships, ensureTempleSlots, buildTempleSlotDefinitions };

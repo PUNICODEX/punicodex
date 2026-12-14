@@ -12,7 +12,11 @@ prepareTestDb(__filename);
 const { invoke, adminHeader } = require('./helpers/http');
 const operational = require('../platform/db/operational');
 const { FOUNDER_PLACEMENTS } = require('../platform/db/founder-sponsorships');
-const { seedFounderSponsorships } = require('../platform/db/seed-founder-sponsorships');
+const {
+  seedFounderSponsorships,
+  ensureTempleSlots,
+  buildTempleSlotDefinitions,
+} = require('../platform/db/seed-founder-sponsorships');
 const seedHandler = require('../platform/api-handlers/admin/portal/sponsorship-requests/seed-founder/index.js');
 const adminLogin = require('../platform/api-handlers/admin/portal/login/index.js');
 const studio = require('../platform/api/sponsorship-studio');
@@ -28,6 +32,73 @@ async function run() {
     assert.strictEqual(meta.format, 'webp');
     assert.ok(meta.width >= 600 && meta.height >= 400, `${entry.key} has real dimensions`);
   }
+
+  const seedSource = fs.readFileSync(
+    path.join(__dirname, '..', 'platform', 'db', 'seed-founder-sponsorships.js'),
+    'utf8'
+  );
+  assert.ok(
+    !/path\.(?:join|resolve)\([^)]*['"]sites['"]\s*,/.test(seedSource),
+    'seed-founder-sponsorships must never glob sites/<variable>/... into serverless bundles'
+  );
+
+  for (const entry of FOUNDER_PLACEMENTS) {
+    const defs = buildTempleSlotDefinitions(entry.templeId);
+    assert.strictEqual(defs.length, 14, `${entry.templeId} has 14 canonical slots`);
+    const html = fs.readFileSync(
+      path.join(__dirname, '..', 'sites', entry.templeId, 'index.html'),
+      'utf8'
+    );
+    const expected = [
+      ...html.matchAll(/<div class="space-slot[^"]*" data-space="(\d+)" data-price-cents="(\d+)"/g),
+    ].map((match) => ({ sortOrder: Number(match[1]), priceCents: Number(match[2]) }));
+    assert.strictEqual(expected.length, 14, `${entry.templeId} HTML exposes 14 slots`);
+    for (const slot of defs) {
+      const fromHtml = expected.find((row) => row.sortOrder === slot.sortOrder);
+      assert.strictEqual(
+        slot.priceCents,
+        fromHtml.priceCents,
+        `${entry.templeId} slot ${slot.sortOrder} price`
+      );
+    }
+
+    const existingRows = await operational.all(
+      'SELECT sort_order, name, width, height, price_cents, is_bundle FROM ad_slots WHERE site_slug = $1 ORDER BY sort_order',
+      [entry.templeId]
+    );
+    assert.deepStrictEqual(
+      existingRows.map((row) => [
+        row.sort_order,
+        row.width,
+        row.height,
+        row.price_cents,
+        row.is_bundle,
+      ]),
+      defs.map((row) => [row.sortOrder, row.width, row.height, row.priceCents, row.isBundle]),
+      `${entry.templeId} metadata matches seeded DB slots`
+    );
+    const bespokeNames = require('../scripts/flagship-data.json').slotNames?.[entry.templeId];
+    if (bespokeNames) {
+      assert.deepStrictEqual(
+        defs.slice(0, 13).map((row) => row.name),
+        bespokeNames,
+        `${entry.templeId} uses canonical bespoke slot names`
+      );
+    }
+  }
+
+  await operational.transaction(async (h) => {
+    await ensureTempleSlots(h, 'haniyasubime');
+  });
+  const freshSlots = await operational.all(
+    'SELECT sort_order FROM ad_slots WHERE site_slug = $1 ORDER BY sort_order',
+    ['haniyasubime']
+  );
+  assert.strictEqual(freshSlots.length, 14, 'ensureTempleSlots seeds an unseeded flagship');
+  const memberCount = await operational.get(
+    "SELECT COUNT(*) AS c FROM bundle_members WHERE bundle_slot_id IN (SELECT id FROM ad_slots WHERE site_slug = 'haniyasubime' AND is_bundle = 1)"
+  );
+  assert.strictEqual(Number(memberCount.c), 13, 'fresh bundle has 13 member slots');
 
   const first = await seedFounderSponsorships({ email });
   assert.strictEqual(first.seeded + first.reconciled, FOUNDER_PLACEMENTS.length);
