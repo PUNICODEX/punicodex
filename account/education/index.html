@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Education Workspace — PuniCodex Account</title>
+  <meta name="description" content="Your institution-scoped scholarly and creative workspace: programs, submissions, reviews, and next actions.">
+  <link rel="stylesheet" href="/assets/fonts/fonts.css?v=8c5b8a17eb">
+  <link rel="stylesheet" href="/account/sandbox.css?v=8">
+  <link rel="stylesheet" href="/account/education/education.css?v=1">
+  <link rel="icon" type="image/svg+xml" href="/assets/brand/02-favicons/favicon.svg">
+</head>
+<body data-page="education" class="ed-body">
+  <header class="sb-topbar" id="sandbox-topbar"></header>
+  <main class="ed-main">
+    <section class="ed-hero" aria-labelledby="ed-title">
+      <div><span class="ed-kicker" id="ed-institution">Educational membership</span><h1 id="ed-title">Your work, with a place to go.</h1><p id="ed-scope">Loading your institution, department, and learning scope…</p></div>
+      <div class="ed-role-seal"><span id="ed-role">Member</span><small>Institution-scoped access</small></div>
+    </section>
+
+    <div id="ed-error" class="ed-error" role="alert" hidden></div>
+    <div id="ed-app" hidden>
+      <section class="ed-programs" aria-label="Your learning programs">
+        <article class="ed-program ed-program-scholar" id="program-scholarship">
+          <div class="ed-program-top"><span class="ed-program-index">01</span><span class="ed-access" id="scholarship-access">Scholarly Edition</span></div>
+          <h2>Evidence into editions.</h2><p>Research attestation, context, and provenance. Submit edits for review and see every decision attached to the temple it improves.</p>
+          <div class="ed-program-actions"><a href="/scholars/dashboard/" id="scholarship-link">Open scholarly workspace →</a><a href="/scholars/review/" id="review-link" hidden>Review queue →</a></div>
+        </article>
+        <article class="ed-program ed-program-creative" id="program-creatives">
+          <div class="ed-program-top"><span class="ed-program-index">02</span><span class="ed-access" id="creative-access">Creative Studio</span></div>
+          <h2>Myth into modernity.</h2><p>Interpret the canon through graphic design, identity, campaigns, and visual culture. Build a credited public portfolio through the review pipeline.</p>
+          <div class="ed-brief"><strong>Open brief</strong><span>Choose a temple. Translate one enduring pattern into a contemporary visual system—without treating myth as decoration.</span></div>
+          <div class="ed-program-actions"><a href="/scholars/creatives/" id="creative-link">Open creator studio →</a></div>
+        </article>
+      </section>
+
+      <section class="ed-admin-callout" id="ed-admin-callout" hidden><div><span class="ed-kicker">Faculty administration</span><h2>Design the cohort, not just the coursework.</h2><p>Seed student logins, assign department programs, and revoke access immediately.</p></div><a href="/account/institution/">Open institution administration →</a></section>
+
+      <div class="ed-work-grid">
+        <section class="ed-panel" aria-labelledby="ed-work-heading">
+          <div class="ed-panel-head"><div><span class="ed-kicker">Scholarly record</span><h2 id="ed-work-heading">Your recent submissions</h2></div><a href="/scholars/dashboard/">Full record →</a></div>
+          <div id="ed-edits"><div class="ed-loading">Reading your submissions…</div></div>
+        </section>
+        <aside class="ed-panel ed-next" aria-labelledby="ed-next-heading">
+          <span class="ed-kicker">Your scope</span><h2 id="ed-next-heading">What you can do here</h2>
+          <dl class="ed-facts" id="ed-facts"></dl>
+          <div class="ed-note"><strong>One identity, separate purposes.</strong><p>Your educational access is determined by your institution. Personal orders and sponsorship preferences remain outside this workspace.</p></div>
+        </aside>
+      </div>
+    </div>
+  </main>
+  <footer class="sb-footer"><p>© 2026 PuniCodex · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/contact/">Contact</a></p></footer>
+  <script src="/account/sandbox.js?v=8"></script>
+  <script src="/account/education/education.js?v=2"></script>
+</body>
+</html>

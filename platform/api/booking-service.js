@@ -86,7 +86,7 @@ async function createBookingRequest({
   websiteUrl,
   customHeading,
   customSubtitle,
-  leaseMonths = 1,
+  leaseMonths,
   trialMonths = 0,
   verificationToken,
   discountCode = null,
@@ -98,7 +98,7 @@ async function createBookingRequest({
     throw new BookingError(400, 'Email not verified. Please request a new code.');
   }
 
-  const months0 = parseLeaseMonths(leaseMonths);
+  const months0 = parseLeaseMonths(leaseMonths === undefined && discountCode ? 12 : leaseMonths);
   const trial = parseTrialMonths(trialMonths);
   if (trial >= months0) {
     throw new BookingError(400, 'trialMonths must be less than leaseMonths');

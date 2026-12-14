@@ -73,6 +73,7 @@ function fixtureMe() {
       linkedSystems: ['scholar', 'tenant'],
       scholars: [
         {
+          id: 1,
           role: 'inst_admin',
           department: 'Classics',
           institutionId: 1,
@@ -199,6 +200,76 @@ async function mockAll(page) {
   );
   await mock(page, '/api/account/me/', fixtureMe());
   await mock(page, '/api/account/downloads/', { items: [] });
+  await mock(page, '/api/account/sponsorship/requests/', { items: [] });
+  await mock(page, '/api/account/sponsorship/matches/', {
+    policy: { model: 'complimentary' },
+    items: [
+      {
+        templeId: 'nike',
+        name: 'Níkē',
+        pantheon: 'Greek',
+        score: 125,
+        strength: 'namesake',
+        reasons: [
+          {
+            lead: 'Your name is already a name of power.',
+            why: 'Victory is the pattern your customers already recognize.',
+          },
+        ],
+        slots: [{ id: 11, name: 'Victory Box I', width: 728, height: 90, isBundle: false }],
+        availableCount: 1,
+        existingPatron: true,
+      },
+      {
+        templeId: 'zeus',
+        name: 'Zeús',
+        pantheon: 'Greek',
+        score: 65,
+        strength: 'direct',
+        reasons: [
+          {
+            lead: 'Your industry holds a named seat here.',
+            why: 'Leadership and stewardship form a direct industry resonance.',
+          },
+        ],
+        slots: [{ id: 12, name: 'Crown Banner', width: 970, height: 250, isBundle: false }],
+        availableCount: 1,
+        existingPatron: false,
+      },
+    ],
+  });
+  await mock(page, '/api/account/education/overview/', {
+    institution: {
+      id: 1,
+      name: 'PuniCodex University',
+      department: 'Classics',
+      role: 'inst_admin',
+    },
+    programs: { scholarship: true, creatives: true, review: true, administration: true },
+    capabilities: ['scholars.edit', 'creatives.upload'],
+    edits: [],
+  });
+  await mock(page, '/api/account/institution/members/', {
+    items: [
+      {
+        id: 1,
+        email: 'member@punicodex.test',
+        role: 'inst_admin',
+        department: 'Classics',
+        status: 'active',
+        account_status: 'active',
+      },
+      {
+        id: 44,
+        email: 'student@punicodex.test',
+        display_name: 'Test Student',
+        role: 'student',
+        department: 'Classics',
+        status: 'active',
+        account_status: 'active',
+      },
+    ],
+  });
   await mock(
     page,
     '/api/account/initiation/',
@@ -752,6 +823,270 @@ test('admin can grant and revoke scoped institution access from identity review'
     page.locator('[data-revoke-institution]').first().click(),
   ]);
   assert.deepStrictEqual(revokePayload, { institutionId: 1 });
+  await page.close();
+});
+
+test('sponsor composes a multi-temple constellation with independent creatives', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1050 } });
+  const errors = [];
+  const uploads = [];
+  let submission = null;
+  let request = null;
+  page.on('pageerror', (error) => errors.push(error.message));
+  await mockAll(page);
+  await page.route('**/api/account/sponsorship/requests/', async (route) => {
+    if (route.request().method() === 'POST') {
+      submission = route.request().postDataJSON();
+      request = {
+        id: 'request-browser',
+        publicId: 'PS-BROWSER1',
+        businessName: submission.businessName,
+        status: 'pending',
+        createdAt: '2026-12-12T00:00:00Z',
+        terms: { model: 'complimentary', termMonths: 12, setupFeeCents: 0 },
+        items: submission.items.map((item) => ({
+          id: `item-${item.templeId}`,
+          templeId: item.templeId,
+          slotId: item.slotId,
+          slotName: item.templeId === 'nike' ? 'Victory Box I' : 'Crown Banner',
+          status: 'pending',
+          creativePath: null,
+        })),
+      };
+      return route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        body: JSON.stringify({ request }),
+      });
+    }
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ items: request ? [request] : [] }),
+    });
+  });
+  await page.route(
+    '**/api/account/sponsorship/requests/request-browser/items/*/creative/',
+    async (route) => {
+      uploads.push({ url: route.request().url(), body: route.request().postDataJSON() });
+      const templeId = route.request().url().includes('item-nike') ? 'nike' : 'zeus';
+      request.items.find((item) => item.templeId === templeId).creativePath =
+        `/uploads/${templeId}.png`;
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ creativePath: `/uploads/${templeId}.png` }),
+      });
+    }
+  );
+  await page.goto(`${base}/account/sponsorship/`, { waitUntil: 'domcontentloaded' });
+  if (process.env.IDENTITY_TEST_DEBUG) {
+    await page.waitForTimeout(1000);
+    console.log('SPONSOR BODY', (await page.locator('body').innerText()).slice(0, 3000));
+  }
+  await page.locator('#business-name').fill('PuniCodex Test Studio');
+  await page.locator('#match-submit').click();
+  await page.locator('[data-select-temple="nike"]').waitFor({ state: 'visible' });
+  await shot(page, 'sponsorship-atelier-discover-desktop');
+  await page.locator('[data-select-temple="nike"]').click();
+  await page.locator('[data-select-temple="zeus"]').click();
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+    'base64'
+  );
+  await page
+    .locator('[data-file-for="nike"]')
+    .setInputFiles({ name: 'nike.png', mimeType: 'image/png', buffer: png });
+  await page
+    .locator('[data-file-for="zeus"]')
+    .setInputFiles({ name: 'zeus.png', mimeType: 'image/png', buffer: png });
+  await page.locator('[data-heading-for="nike"]').fill('Victory, made visible');
+  await page.locator('[data-heading-for="zeus"]').fill('Leadership with a longer memory');
+  await page.locator('#request-confirm').check();
+  await page.locator('#request-submit').click();
+  await page.waitForFunction(() =>
+    document.getElementById('sa-message').textContent.includes('PS-BROWSER1')
+  );
+  assert.strictEqual(submission.items.length, 2);
+  assert.strictEqual(submission.pricingPreference, 'complimentary');
+  assert.strictEqual(uploads.length, 2);
+  assert.ok(uploads.every((upload) => upload.body.image.startsWith('data:image/png;base64,')));
+  assert.ok(await noOverflow(page));
+  await shot(page, 'sponsorship-atelier-requests-desktop');
+  assert.deepStrictEqual(errors, []);
+  await page.close();
+});
+
+test('sponsorship discovery remains composed and overflow-safe on mobile', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await mockAll(page);
+  await page.goto(`${base}/account/sponsorship/`, { waitUntil: 'domcontentloaded' });
+  await page.locator('#industry').fill('Design');
+  await page.locator('#match-submit').click();
+  await page.locator('[data-select-temple="nike"]').waitFor({ state: 'visible' });
+  assert.ok(await page.locator('.sa-policy-seal').isVisible());
+  assert.ok(await noOverflow(page));
+  await shot(page, 'sponsorship-atelier-mobile');
+  await page.close();
+});
+
+test('education workspace shows the assigned programs and scholarly record', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  await mockAll(page);
+  await mock(page, '/api/account/education/overview/', {
+    institution: { id: 1, name: 'PuniCodex University', department: 'Classics', role: 'student' },
+    programs: { scholarship: true, creatives: false, review: false, administration: false },
+    edits: [
+      {
+        id: 9,
+        temple_id: 'nike',
+        temple_name: 'Níkē',
+        section_label: 'Mythology',
+        status: 'pending',
+        updated_at: '2026-12-01',
+      },
+    ],
+  });
+  await page.goto(`${base}/account/education/`, { waitUntil: 'domcontentloaded' });
+  await page.locator('#ed-app').waitFor({ state: 'visible' });
+  assert.ok((await page.locator('#ed-scope').textContent()).includes('Classics'));
+  assert.ok(await page.locator('#scholarship-link').isVisible());
+  assert.strictEqual(await page.locator('#creative-link').isVisible(), false);
+  assert.ok((await page.locator('#ed-edits').textContent()).includes('Mythology'));
+  assert.ok(!(await page.locator('main').textContent()).includes('Orders & tracking'));
+  assert.ok(await noOverflow(page));
+  await shot(page, 'education-student-desktop');
+  await page.close();
+});
+
+test('institution admin can disable a student from the cohort table', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  await mockAll(page);
+  let change = null;
+  await page.route('**/api/account/institution/members/44/', async (route) => {
+    change = route.request().postDataJSON();
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ success: true, active: false }),
+    });
+  });
+  await page.goto(`${base}/account/institution/`, { waitUntil: 'domcontentloaded' });
+  await page.locator('[data-member-toggle="44"]').waitFor({ state: 'visible' });
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.locator('[data-member-toggle="44"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-member-toggle="44"]'));
+  assert.deepStrictEqual(change, { active: false });
+  await page.close();
+});
+
+test('admin reviews traffic evidence and approves a complimentary constellation', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1050 } });
+  await mockAll(page);
+  await page.addInitScript(() =>
+    localStorage.setItem('punicodex_portal_token', 'test-admin-session')
+  );
+  const request = {
+    id: 'admin-request',
+    publicId: 'PS-ADMIN1',
+    accountEmail: 'studio@example.com',
+    businessName: 'Victory Studio',
+    industry: 'Design',
+    status: 'pending',
+    createdAt: '2026-12-12',
+    terms: { model: 'complimentary', termMonths: 12, setupFeeCents: 0 },
+    items: [
+      {
+        id: 'admin-item',
+        templeId: 'nike',
+        slotId: 11,
+        slotName: 'Victory Box I',
+        width: 728,
+        height: 90,
+        status: 'pending',
+        creativePath: null,
+      },
+    ],
+  };
+  await mock(page, '/api/admin/portal/sponsorship-requests/', {
+    items: [request],
+    total: 1,
+    policy: { trafficThreshold: 10000 },
+  });
+  await mock(page, '/api/admin/portal/sponsorship-requests/admin-request/terms/', {
+    threshold: 10000,
+    items: [{ templeId: 'nike', humanViews: 120, threshold: 10000, eligible: false }],
+  });
+  await page.route(
+    '**/api/admin/portal/sponsorship-requests/admin-request/terms/',
+    async (route) => {
+      if (route.request().method() === 'PUT') {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(request),
+        });
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          threshold: 10000,
+          items: [{ templeId: 'nike', humanViews: 120, threshold: 10000, eligible: false }],
+        }),
+      });
+    }
+  );
+  await mock(page, '/api/admin/portal/sponsorship-requests/admin-request/review/', {
+    status: 'approved',
+    results: [{ itemId: 'admin-item', bookingId: 99, status: 'approved' }],
+  });
+  await mock(page, '/api/admin/portal/bookings/', {
+    items: [],
+    total: 0,
+    stats: { byStatus: {} },
+    revenue: { revenueCents: 0, revenueDollars: '0.00', bookings: 0 },
+  });
+  await page.goto(`${base}/platform/public/admin-portal/leasing/?tab=opportunities`, {
+    waitUntil: 'domcontentloaded',
+  });
+  await page.locator('[data-request="admin-request"]').waitFor({ state: 'visible' });
+  await page.locator('[data-request="admin-request"]').click();
+  await page.locator('#sr-model').selectOption('quoted');
+  await page.locator('.sr-evidence-row.blocked').waitFor({ state: 'visible' });
+  assert.ok((await page.locator('.sr-evidence-row').textContent()).includes('120'));
+  await shot(page, 'admin-sponsorship-request-desktop');
+  await page.locator('#sr-model').selectOption('complimentary');
+  await page.locator('#sr-approve').click();
+  await page.waitForFunction(() => !document.querySelector('#sr-approve'));
+  await page.close();
+});
+
+test('academic login routes to the education workspace by default', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await mockAll(page);
+  let authenticated = false;
+  await page.route('**/api/account/me/', (route) =>
+    route.fulfill({
+      status: authenticated ? 200 : 401,
+      contentType: 'application/json',
+      body: JSON.stringify(authenticated ? fixtureMe() : {}),
+    })
+  );
+  await page.route('**/api/account/auth/login/', (route) => {
+    authenticated = true;
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ token: 'academic-session', account: fixtureMe().account }),
+    });
+  });
+  await page.goto(`${base}/account/login/`, { waitUntil: 'domcontentloaded' });
+  await page.locator('#login-email').fill('member@punicodex.test');
+  await page.locator('#login-password').fill('academic-password');
+  await page.locator('#login-submit').click();
+  await page.waitForURL('**/account/education/');
+  await page.locator('#ed-app').waitFor({ state: 'visible' });
   await page.close();
 });
 

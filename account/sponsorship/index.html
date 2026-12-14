@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Sponsorship Atelier — PuniCodex Account</title>
+  <meta name="description" content="Discover resonant flagship temples, compose a multi-temple sponsorship, tailor every creative, and follow each request through review.">
+  <link rel="stylesheet" href="/assets/fonts/fonts.css?v=8c5b8a17eb">
+  <link rel="stylesheet" href="/account/sandbox.css?v=8">
+  <link rel="stylesheet" href="/account/sponsorship/sponsorship.css?v=3">
+  <link rel="icon" type="image/svg+xml" href="/assets/brand/02-favicons/favicon.svg">
+</head>
+<body data-page="sponsorship">
+  <header class="sb-topbar" id="sandbox-topbar"></header>
+  <main class="sa-main">
+    <section class="sa-hero" aria-labelledby="sa-title">
+      <div class="sa-hero-copy">
+        <span class="sa-kicker">Sponsorship Atelier</span>
+        <h1 id="sa-title">Find the temples your brand already belongs to.</h1>
+        <p>Translate your trade into archetypal resonance. Compose across temples, give every frame its own creative, and follow each decision in one place.</p>
+      </div>
+      <div class="sa-policy-seal">
+        <span class="sa-policy-dot"></span>
+        <div><strong>Founding placements are complimentary</strong><span>No card. No automatic billing. Fees require traffic evidence and agreed terms.</span></div>
+      </div>
+    </section>
+
+    <nav class="sa-tabs" aria-label="Sponsorship workspace" role="tablist">
+      <button type="button" role="tab" class="active" id="tab-discover" data-view="discover" aria-selected="true">Discover <span>Match &amp; compose</span></button>
+      <button type="button" role="tab" id="tab-requests" data-view="requests" aria-selected="false">Requests <span id="request-tab-count">0 in review</span></button>
+      <button type="button" role="tab" id="tab-placements" data-view="placements" aria-selected="false">Placements <span id="placement-tab-count">0 held</span></button>
+    </nav>
+
+    <div id="sa-message" class="sa-message" role="status" aria-live="polite" hidden></div>
+
+    <section id="view-discover" class="sa-view" aria-labelledby="discover-heading">
+      <div class="sa-discovery-head">
+        <div><span class="sa-step">01 / Resonance intelligence</span><h2 id="discover-heading">Begin with the business, not the inventory.</h2></div>
+        <p>The same canonical pattern engine that prepares private pitches now works for you. Direct namesakes, industry seats, language, values, and mythology are weighed together.</p>
+      </div>
+      <form class="sa-business-bar" id="match-form">
+        <div class="sa-field sa-field-business"><label for="business-name">Business or trading name</label><input id="business-name" maxlength="120" placeholder="e.g. Athenian Workshop" autocomplete="organization"></div>
+        <div class="sa-field"><label for="website-url">Website <span>optional</span></label><input id="website-url" type="url" maxlength="500" placeholder="https://yourbusiness.com" autocomplete="url"></div>
+        <div class="sa-field"><label for="industry">Business or trade</label><input id="industry" maxlength="120" list="industry-options" placeholder="e.g. architecture, design, travel"><datalist id="industry-options"><option value="Design"><option value="Marketing"><option value="Education"><option value="Technology"><option value="Travel"><option value="Finance"><option value="Healthcare"><option value="Craft"><option value="Hospitality"><option value="Fashion"></datalist></div>
+        <div class="sa-field"><label for="keywords">Values &amp; offerings <span>comma separated</span></label><input id="keywords" maxlength="500" placeholder="wisdom, craft, protection, transformation"></div>
+        <div class="sa-field sa-field-brief"><label for="brief">What should customers associate with you? <span>optional</span></label><textarea id="brief" rows="2" maxlength="1200" placeholder="Tell the matching engine what you make, who it serves, and the idea at the heart of the brand."></textarea></div>
+        <button class="sa-primary sa-match-button" id="match-submit" type="submit"><span>Reveal resonant temples</span><span aria-hidden="true">→</span></button>
+      </form>
+
+      <div class="sa-results-layout">
+        <div class="sa-results-column">
+          <div class="sa-results-toolbar" id="results-toolbar" hidden>
+            <div><span class="sa-step">02 / Curate</span><strong id="results-count">0 temples</strong></div>
+            <div class="sa-filter-row"><label class="sa-search"><span class="sr-only">Filter matched temples</span><input id="result-filter" placeholder="Filter by name or tradition"></label><select id="pantheon-filter" aria-label="Filter by pantheon"><option value="">All traditions</option></select><select id="availability-filter" aria-label="Filter availability"><option value="available">Frames available</option><option value="all">Include waitlist</option></select></div>
+          </div>
+          <div class="sa-results" id="match-results"><div class="sa-welcome"><span class="sa-welcome-mark" aria-hidden="true">Ω</span><h3>Your constellation will appear here.</h3><p>Start with a name or trade above. You can select up to twelve frames across any traditions, then tailor each one independently.</p></div></div>
+        </div>
+
+        <aside class="sa-composer" id="composer" aria-labelledby="composer-heading">
+          <div class="sa-composer-head"><div><span class="sa-step">03 / Compose</span><h2 id="composer-heading">Your constellation</h2></div><span class="sa-count" id="selection-count">0 / 12</span></div>
+          <div id="selection-empty" class="sa-selection-empty">Select a temple to begin. Each selection opens its own frame, copy, and creative controls.</div>
+          <form id="request-form">
+            <div class="sa-selection-list" id="selection-list"></div>
+            <div id="campaign-controls" hidden>
+              <fieldset class="sa-pricing-choice"><legend>Commercial preference</legend><label><input type="radio" name="pricing" value="complimentary" checked><span><strong>Complimentary founding placement</strong><small>No payment details requested.</small></span></label><label><input type="radio" name="pricing" value="price_on_request"><span><strong>Discuss terms</strong><small>Price on request. Admin reviews traffic before any quote.</small></span></label></fieldset>
+              <label class="sa-consent"><input type="checkbox" id="request-confirm" required><span>I confirm these selections and creatives are ready for editorial review.</span></label>
+              <button class="sa-primary sa-submit-request" id="request-submit" type="submit">Submit constellation for review <span>→</span></button>
+              <p class="sa-submit-note">Submitting reserves nothing silently. Each temple is approved individually; a creative never goes live without admin review.</p>
+            </div>
+          </form>
+        </aside>
+      </div>
+    </section>
+
+    <section id="view-requests" class="sa-view" aria-labelledby="requests-heading" hidden>
+      <div class="sa-section-title"><div><span class="sa-step">Decision ledger</span><h2 id="requests-heading">Requests &amp; commercial terms</h2></div><button type="button" class="sa-secondary" id="requests-refresh">Refresh</button></div>
+      <div id="requests-list" class="sa-request-list"><div class="sb-state">Loading your requests…</div></div>
+    </section>
+
+    <section id="view-placements" class="sa-view" aria-labelledby="placements-heading" hidden>
+      <div class="sa-section-title"><div><span class="sa-step">Your held frames</span><h2 id="placements-heading">Placements &amp; next actions</h2></div><button type="button" class="sa-primary sa-small" id="expand-campaign">Expand your constellation →</button></div>
+      <div id="placements-list" class="sa-placement-grid"><div class="sb-state">Loading your placements…</div></div>
+    </section>
+  </main>
+  <footer class="sb-footer"><p>© 2026 PuniCodex · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/contact/">Contact</a></p></footer>
+  <script src="/account/sandbox.js?v=8"></script>
+  <script src="/account/sponsorship/sponsorship.js?v=3"></script>
+</body>
+</html>

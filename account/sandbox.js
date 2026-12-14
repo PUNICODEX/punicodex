@@ -284,6 +284,7 @@
       capabilities.indexOf('patron.manage') !== -1 || Boolean(account.isPatron);
     var links = [
       ['overview', '/account/', 'Overview'],
+      ['sponsorship', '/account/sponsorship/', 'Sponsorship'],
       ['orders', '/account/orders/', 'Orders'],
     ];
     if (canManageSponsorship || canManagePatronage) {
@@ -291,8 +292,11 @@
       links.push(['brand', '/account/brand/', 'Creative Studio']);
     }
     links.push(['initiation', '/account/initiation/', 'Initiation']);
+    if (me.identity && me.identity.scholars && me.identity.scholars.length) {
+      links.push(['education', '/account/education/', 'Education']);
+    }
     if (capabilities.indexOf('institution.manage') !== -1) {
-      links.push(['institution', '/account/institution/', 'Institution']);
+      links.push(['institution', '/account/institution/', 'Institution Admin']);
     }
     bar.innerHTML =
       '<a class="sb-brand" href="/account/">' +

@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   var S = window.Sandbox;
-  var state = { me: null, invitations: [], policies: [] };
+  var state = { me: null, invitations: [], policies: [], members: [] };
   var POLICY_LABELS = {
     'store.purchase': 'Reliquary purchases',
     'sponsorship.book': 'Sponsorship booking',
@@ -55,7 +55,8 @@
   }
 
   function policyFor(capability) {
-    return state.policies.find(function (row) { return row.capability === capability && !row.department; });
+    var department = institution().department || '';
+    return state.policies.find(function (row) { return row.capability === capability && (row.department || '') === department; });
   }
 
   function renderPolicies() {
@@ -136,6 +137,7 @@
           emailsText: document.getElementById('invite-emails').value,
           department: document.getElementById('invite-department').value.trim() || null,
           role: document.getElementById('invite-role').value,
+          program: document.getElementById('invite-program').value || undefined,
         },
       });
       var created = data.data.items.filter(function (item) { return item.status === 'pending'; }).length;
@@ -151,6 +153,42 @@
     }
   });
   document.getElementById('invitations-refresh').addEventListener('click', loadInvitations);
+  document.getElementById('members-refresh').addEventListener('click', loadMembers);
+
+  async function loadMembers() {
+    var data = await S.api('/api/account/institution/members/');
+    state.members = data.items || [];
+    renderMembers();
+  }
+
+  function renderMembers() {
+    if (!state.members.length) {
+      document.getElementById('members-list').innerHTML = '<div class="sb-state">No current members in this scope. Invitations will appear above until accepted.</div>';
+      return;
+    }
+    var rows = state.members.map(function (member) {
+      var active = member.status === 'active' && member.account_status === 'active';
+      var action = Number(member.id) === Number(institution().id)
+        ? '<span class="sb-cell-sub">Your account</span>'
+        : '<button type="button" class="sb-btn sb-btn-ghost sb-btn-sm" data-member-toggle="' + member.id + '" data-active="' + (active ? '1' : '0') + '">' + (active ? 'Disable access' : 'Restore access') + '</button>';
+      return '<tr><td class="ia-member-person"><strong>' + S.esc(member.display_name || member.email) + '</strong><small>' + S.esc(member.email) + '</small></td><td>' + S.esc(member.department || 'Institution-wide') + '</td><td>' + S.esc(member.role.replace(/_/g, ' ')) + '</td><td><span class="ia-access-state' + (active ? '' : ' disabled') + '">' + (active ? 'Active' : 'Disabled') + '</span></td><td>' + action + '</td></tr>';
+    }).join('');
+    document.getElementById('members-list').innerHTML = '<div class="sb-table-wrap"><table class="sb-table"><thead><tr><th>Member</th><th>Department</th><th>Role</th><th>Access</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+    document.querySelectorAll('[data-member-toggle]').forEach(function (button) {
+      button.addEventListener('click', async function () {
+        var active = button.getAttribute('data-active') === '1';
+        if (active && !window.confirm('Disable this member now? Their academic access and active sessions end immediately.')) return;
+        button.disabled = true;
+        try {
+          await S.api('/api/account/institution/members/' + encodeURIComponent(button.getAttribute('data-member-toggle')) + '/', { method: 'PATCH', body: { active: !active } });
+          await Promise.all([loadMembers(), loadOverview()]);
+        } catch (err) {
+          button.disabled = false;
+          window.alert(err.message);
+        }
+      });
+    });
+  }
 
   async function init() {
     var me = await S.requireAccount();
@@ -165,7 +203,7 @@
     var profile = institution();
     document.getElementById('institution-sub').textContent = (profile.institutionName || 'Your institution') + (profile.department ? ' · ' + profile.department : '');
     document.getElementById('invite-department').value = profile.department || '';
-    await Promise.all([loadOverview(), loadInvitations(), loadPolicies()]);
+    await Promise.all([loadOverview(), loadInvitations(), loadPolicies(), loadMembers()]);
   }
 
   init().catch(function (err) {

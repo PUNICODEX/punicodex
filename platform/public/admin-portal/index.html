@@ -150,7 +150,7 @@
         </section>
     </main>
 
-    <script src="portal.js?v=efb21e4751"></script>
+    <script src="portal.js?v=5c8ecdfedf"></script>
     <script>
     (function () {
         function statCard(value, label, hint) {
@@ -203,6 +203,7 @@
             var queues = [
                 { label: 'Sponsorship applications', desc: 'Business lease applications awaiting review', count: applications.businessPending, href: 'applications/', permission: 'read' },
                 { label: 'University applications', desc: 'Scholarly Edition sponsorship requests', count: applications.universityPending, href: 'applications/?kind=university', permission: 'read' },
+                { label: 'Sponsorship constellations', desc: 'Customer and sponsor temple selections awaiting a decision', count: d.pendingSponsorshipRequests, href: 'leasing/?tab=opportunities', permission: 'leasing' },
                 { label: 'Creative reviews', desc: 'New and replacement ad creatives awaiting approval', count: d.pendingCreativeApprovals, href: 'leasing/?tab=creative-review', permission: 'leasing' },
                 { label: 'Pending patrons', desc: 'Patron checkouts started but not completed', count: d.pendingPatrons, href: 'leasing/?tab=patrons', permission: 'leasing' },
                 { label: 'Store fulfillment failures', desc: 'Paid store orders that failed Printful fulfillment', count: d.failedStoreOrders, href: 'leasing/?tab=orders', permission: 'leasing' },

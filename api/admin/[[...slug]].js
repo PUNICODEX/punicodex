@@ -224,6 +224,25 @@ const ROUTES = [
       require('../../platform/api-handlers/admin/portal/universities/[id]/pitch/index.js'),
   },
   {
+    segments: ['portal', 'sponsorship-requests'],
+    load: () => require('../../platform/api-handlers/admin/portal/sponsorship-requests/index.js'),
+  },
+  {
+    segments: ['portal', 'sponsorship-requests', 'seed-founder'],
+    load: () =>
+      require('../../platform/api-handlers/admin/portal/sponsorship-requests/seed-founder/index.js'),
+  },
+  {
+    segments: ['portal', 'sponsorship-requests', '[id]', 'terms'],
+    load: () =>
+      require('../../platform/api-handlers/admin/portal/sponsorship-requests/[id]/terms/index.js'),
+  },
+  {
+    segments: ['portal', 'sponsorship-requests', '[id]', 'review'],
+    load: () =>
+      require('../../platform/api-handlers/admin/portal/sponsorship-requests/[id]/review/index.js'),
+  },
+  {
     segments: ['portal', 'sponsors'],
     load: () => require('../../platform/api-handlers/admin/portal/sponsors/index.js'),
   },

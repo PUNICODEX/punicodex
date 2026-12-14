@@ -55,7 +55,7 @@ async function ensureFoundingCode(prospect, offer, actor) {
     const existing = await discountService.getCodeById(prospect.code_id);
     if (codeIsLive(existing)) return existing;
   }
-  const kind = offer?.kind || 'free_months';
+  const kind = offer?.kind || 'percent_off';
   const fields = {
     code: codeNameFor(prospect),
     kind,
@@ -63,7 +63,7 @@ async function ensureFoundingCode(prospect, offer, actor) {
     maxUses: 1,
     note: `Scout pitch: ${prospect.business_name}${prospect.domain ? ` (${prospect.domain})` : ''}`,
   };
-  if (kind === 'percent_off') fields.percent = offer.percent ?? 100;
+  if (kind === 'percent_off') fields.percent = 100;
   if (kind === 'fixed_off') fields.fixedCents = offer.fixedCents;
   if (kind === 'free_months' || kind === 'trial_extension')
     fields.freeMonths = offer.freeMonths ?? 1;

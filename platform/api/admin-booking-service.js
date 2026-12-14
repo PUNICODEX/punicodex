@@ -211,7 +211,11 @@ async function approveApplication(id, adminToken) {
   // patrons). The code was stored unvalidated at application time;
   // re-validate authoritatively now. A code that died since application must
   // never block approval: fall back to full price and note it for the admin.
-  let amountCents = baseAmountCents;
+  let amountCents =
+    booking.pricing_model === 'quoted' && Number(booking.quoted_amount_cents) > 0
+      ? Number(booking.quoted_amount_cents)
+      : baseAmountCents;
+  if (booking.pricing_model === 'complimentary') amountCents = 0;
   let effectiveTrial = trial;
   let appliedDiscount = null;
   let discountNote = null;
@@ -267,7 +271,7 @@ async function approveApplication(id, adminToken) {
   // checkout, no auto-renewal. The booking goes straight to 'approved' (the
   // same state a paid booking reaches after payment) and the sponsor
   // receives their dashboard link instead of a payment page.
-  if (appliedDiscount && amountCents === 0) {
+  if (amountCents === 0 && (appliedDiscount || booking.pricing_model === 'complimentary')) {
     const note = discountNote
       ? [booking.admin_note, discountNote].filter(Boolean).join(' | ')
       : null;
@@ -276,17 +280,19 @@ async function approveApplication(id, adminToken) {
       await run('UPDATE bookings SET lease_months = $1 WHERE id = $2', [months, booking.id]);
     }
 
-    const redemption = await discountService.redeem({
-      codeId: appliedDiscount.codeId,
-      bookingId: booking.id,
-      email: booking.email,
-      originalCents: baseAmountCents,
-      finalCents: 0,
-    });
-    if (!redemption.ok) {
-      console.error(
-        `Discount code ${booking.discount_code} redemption failed (${redemption.reason}) for complimentary booking ${booking.id}`
-      );
+    if (appliedDiscount) {
+      const redemption = await discountService.redeem({
+        codeId: appliedDiscount.codeId,
+        bookingId: booking.id,
+        email: booking.email,
+        originalCents: baseAmountCents,
+        finalCents: 0,
+      });
+      if (!redemption.ok) {
+        console.error(
+          `Discount code ${booking.discount_code} redemption failed (${redemption.reason}) for complimentary booking ${booking.id}`
+        );
+      }
     }
 
     const updated = await getBookingById(booking.id);
@@ -313,7 +319,7 @@ async function approveApplication(id, adminToken) {
       payload: {
         amountCents: 0,
         complimentary: true,
-        discountCode: appliedDiscount.code,
+        discountCode: appliedDiscount?.code || null,
         originalCents: baseAmountCents,
       },
     });
@@ -322,12 +328,14 @@ async function approveApplication(id, adminToken) {
       success: true,
       status: 'approved',
       complimentary: true,
-      discount: {
-        code: appliedDiscount.code,
-        kind: appliedDiscount.terms.kind,
-        originalCents: baseAmountCents,
-        finalCents: 0,
-      },
+      discount: appliedDiscount
+        ? {
+            code: appliedDiscount.code,
+            kind: appliedDiscount.terms.kind,
+            originalCents: baseAmountCents,
+            finalCents: 0,
+          }
+        : null,
       booking: updated,
     };
   }

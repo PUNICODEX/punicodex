@@ -900,7 +900,7 @@ async function runTests() {
       },
       null
     );
-    const slotId = getBundleSlotId(__filename, 'hermes');
+    const slotId = getBundleSlotId(__filename, 'poseidon');
     const slot = db().prepare('SELECT price_cents FROM ad_slots WHERE id = ?').get(slotId);
 
     const { id: bookingId } = await createBooking({
@@ -909,7 +909,7 @@ async function runTests() {
       companyName: 'Lapsed Co',
       leaseMonths: 1,
       trialMonths: 0,
-      siteSlug: 'hermes',
+      siteSlug: 'poseidon',
       status: 'pending_application',
       discountCode: 'LAPSED',
     });

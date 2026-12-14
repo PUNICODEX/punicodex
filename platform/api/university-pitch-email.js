@@ -207,7 +207,7 @@ ${escapeHtml(preheader)} &zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&
           <p style="margin:0 0 18px 0;">${salutation},</p>
           <p style="margin:0 0 18px 0;">PUNICODEX is the Unicode Pantheon — a scholarly restoration project returning the original, accented names of myth to the digital realm. Nine hundred and eighty names across twenty-five traditions, each kept permanently at its true Unicode domain: <em>apóllōn.com</em>, <em>zeús.com</em>, <em>óðinn.com</em>, <em>amitābha.com</em>.</p>
           <p style="margin:0 0 18px 0;">The scholarship behind those temples is not ours alone. The <strong style="color:#e8c860;">Scholarly Edition</strong> is a university-edited layer across all 542 flagship temples — and we are inviting a small number of institutions to put their students behind it.</p>
-          <p style="margin:0;"><strong style="color:#e8e0cc;">Academic collaboration is complimentary. There is no cost, no invoice, and no renewal — for the department or the university.</strong> What we ask in return is one promise: a link from your department's website to punicodex.com within your first year. Everything below is live the moment you are provisioned — no one waits on a web edit. What follows is what your students gain.</p>
+          <p style="margin:0;"><strong style="color:#e8e0cc;">Academic collaboration is complimentary. There is no cost, no invoice, and no renewal — for the department or the university.</strong> A crosslink from your department is welcome but entirely optional, now or at any point in the future. Everything below is live the moment you are provisioned. What follows is what your students gain.</p>
         </div>
       </td>
     </tr>
@@ -245,7 +245,7 @@ ${escapeHtml(preheader)} &zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&
               <div style="font-family:Georgia, 'Times New Roman', serif; font-size:14px; line-height:1.9; color:#d8cfb8; text-align:left;">
                 <p style="margin:0 0 14px 0;">Your institution holds the keys. An administrator account is provisioned for ${biz} on day one — your admin provisions and revokes student and faculty credentials directly. No IT project, no procurement cycle, no legal review: the platform is simply yours to use.</p>
                 <p style="margin:0 0 14px 0;"><strong style="color:#e8e0cc;">Every edit passes an editorial quality gate before publication — and any account can be revoked at any time, with immediate effect.</strong> Your institution's name appears only beside work that has earned it.</p>
-                <p style="margin:0 0 14px 0;"><strong style="color:#e8e0cc;">In return we ask one thing: a link from your department's website to punicodex.com within your first year.</strong> Not a payment — a public association between your institution and the preservation of these names. Most departments add it in their next site update; we verify it automatically and follow up gently.</p>
+                <p style="margin:0 0 14px 0;"><strong style="color:#e8e0cc;">A complimentary crosslink is optional.</strong> If your department later wishes to acknowledge the collaboration on its website, at any time and in any form, we will welcome it. Access does not depend on a link, a web edit, or a reciprocal obligation.</p>
                 <p style="margin:0;">No fee. No invoice. No renewal. An optional Founding Partner sponsorship tier exists for institutions that also want site-wide placement — a separate conversation, and this invitation does not depend on it.</p>
               </div>
             </td>
@@ -341,7 +341,7 @@ ${escapeHtml(preheader)} &zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&
     }),
     customNote ? `— A note from the founder: ${customNote}` : null,
     '',
-    'Terms: academic collaboration is complimentary, forever. Your institution provisions its own student accounts; work passes an editorial quality gate; access revokes immediately. In return we ask one thing: a link from your department website to punicodex.com within your first year - not a payment, a public association between your institution and the preservation of these names. We verify automatically and follow up gently. An optional paid Founding Partner tier exists separately.',
+    'Terms: academic collaboration is complimentary, forever. Your institution provisions its own student accounts; work passes an editorial quality gate; access revokes immediately. A complimentary crosslink from your department is optional and may be added in any suitable form at any point in the future; access never depends on it. Any separate institutional sponsorship is agreed separately in the dashboard.',
     '',
     'To proceed: book a fifteen-minute call in the calendar (https://punicodex.com/university/book/), reply with a time, or apply at https://punicodex.com/scholars/apply/',
     '',

@@ -287,6 +287,16 @@ const SUITES = [
     timeout: 900000,
   },
   { name: 'Booking Service Tests', cmd: 'node test/booking-service.test.js' },
+  {
+    name: 'Sponsorship Studio E2E',
+    cmd: 'node test/sponsorship-studio.test.js',
+    timeout: 120000,
+  },
+  {
+    name: 'Founder Sponsorship Seed Tests',
+    cmd: 'node test/founder-sponsorships.test.js',
+    timeout: 60000,
+  },
   { name: 'Booking Battle Tests', cmd: 'node test/booking-battle.test.js', timeout: 180000 },
   { name: 'Booking Validation Tests', cmd: 'node test/booking-validation.test.js' },
   { name: 'Flagship Slots Tests', cmd: 'node --test test/flagship-slots.test.js' },

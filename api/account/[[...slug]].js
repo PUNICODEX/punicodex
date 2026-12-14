@@ -177,6 +177,54 @@ module.exports = async (req, res) => {
       return getUnifiedMe(req, res);
     }
 
+    if (slugParts[0] === 'sponsorship') {
+      const studio = require('../../platform/api/sponsorship-studio');
+      const resolved = await identity.requireAccount(req, res, { write: req.method !== 'GET' });
+      if (!resolved) return;
+      if (req.method === 'POST') {
+        const capabilities = await identity.getCapabilities(resolved.account.id);
+        if (!capabilities.includes('sponsorship.book')) {
+          return res.status(403).json({
+            error: 'Your institution has not enabled personal sponsorship for this account.',
+            code: 'sponsorship_forbidden',
+          });
+        }
+      }
+      if (slugParts.length === 2 && slugParts[1] === 'matches' && req.method === 'GET') {
+        return res.json(await studio.matchTemples(resolved.account, req.query));
+      }
+      if (slugParts.length === 2 && slugParts[1] === 'requests') {
+        if (req.method === 'GET')
+          return res.json({ items: await studio.listOwnRequests(resolved.account.id) });
+        if (req.method === 'POST') {
+          if (!(await checkUploadRateLimit(req, res, resolved.account))) return;
+          return res.status(201).json(await studio.createRequest(resolved.account, body));
+        }
+      }
+      if (
+        slugParts.length === 4 &&
+        slugParts[1] === 'requests' &&
+        slugParts[3] === 'checkout' &&
+        req.method === 'POST'
+      ) {
+        if (!(await checkUploadRateLimit(req, res, resolved.account))) return;
+        return res.json(await studio.createCheckoutForRequest(resolved.account.id, slugParts[2]));
+      }
+      if (
+        slugParts.length === 6 &&
+        slugParts[1] === 'requests' &&
+        slugParts[3] === 'items' &&
+        slugParts[5] === 'creative' &&
+        req.method === 'POST'
+      ) {
+        if (!(await checkUploadRateLimit(req, res, resolved.account))) return;
+        return res.json(
+          await studio.uploadItemCreative(resolved.account, slugParts[2], slugParts[4], body)
+        );
+      }
+      return res.status(405).json({ error: 'Method not allowed' });
+    }
+
     if (slugParts.length === 1 && slugParts[0] === 'downloads') {
       const resolved = await identity.requireAccount(req, res, {
         write: req.method === 'POST' || req.method === 'DELETE',
@@ -215,6 +263,35 @@ module.exports = async (req, res) => {
       const resolved = await identity.requireAccount(req, res);
       if (!resolved) return;
       return res.json(await identity.getInstitutionOverview(resolved.account.id));
+    }
+
+    if (
+      slugParts.length === 2 &&
+      slugParts[0] === 'education' &&
+      slugParts[1] === 'overview' &&
+      req.method === 'GET'
+    ) {
+      const resolved = await identity.requireAccount(req, res);
+      if (!resolved) return;
+      return res.json(await identity.getEducationWorkspace(resolved.account.id));
+    }
+
+    if (slugParts[0] === 'institution' && slugParts[1] === 'members') {
+      const resolved = await identity.requireAccount(req, res, { write: req.method === 'PATCH' });
+      if (!resolved) return;
+      if (slugParts.length === 2 && req.method === 'GET') {
+        return res.json({ items: await identity.listInstitutionMembers(resolved.account.id) });
+      }
+      if (slugParts.length === 3 && req.method === 'PATCH') {
+        return res.json(
+          await identity.setInstitutionMemberStatus(
+            resolved.account.id,
+            slugParts[2],
+            body.active === true
+          )
+        );
+      }
+      return res.status(405).json({ error: 'Method not allowed' });
     }
 
     if (slugParts[0] === 'analytics' && req.method === 'GET') {

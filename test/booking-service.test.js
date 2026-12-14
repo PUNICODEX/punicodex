@@ -1135,7 +1135,7 @@ test('endBooking ABORTS when the Stripe cancel fails — booking and slot untouc
 });
 
 test('lease-expiry sweep ends a cancel_at_end booking past its lease end', async () => {
-  const slotId = getSlotId(__filename, 'hermes', 1);
+  const slotId = getSlotId(__filename, 'hermes', 13);
   const { id } = await createBooking({
     slotId,
     email: 'cancel-at-end@example.com',

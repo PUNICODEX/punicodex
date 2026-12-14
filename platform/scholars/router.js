@@ -1233,6 +1233,7 @@ router.post(
     { key: 'emailsText', max: 30000 },
     { key: 'department', max: 100 },
     { key: 'role', max: 30 },
+    { key: 'program', max: 30 },
   ]),
   asyncHandler(async (req, res) => {
     const identity = require('../api/identity');
@@ -1243,6 +1244,12 @@ router.post(
       : String(req.body?.emailsText || '')
           .split(/[\s,;]+/)
           .filter(Boolean);
+    if (req.body?.program) {
+      await identity.setInstitutionProgram(resolved.account.id, {
+        department: req.body?.department,
+        program: req.body.program,
+      });
+    }
     const items = await identity.createInvitations(resolved.account.id, {
       emails,
       department: req.body?.department || null,

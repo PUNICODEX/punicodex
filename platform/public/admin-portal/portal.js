@@ -392,6 +392,7 @@
         d.applications?.businessPending,
         d.applications?.universityPending,
         d.pendingCreativeApprovals,
+        d.pendingSponsorshipRequests,
         d.pendingCareers,
         d.pendingArbitrage,
         d.pendingChangeRequests,

@@ -219,6 +219,17 @@ const RULES = [
     suites: ['Finetune Drills Tests'],
   },
   {
+    pattern:
+      /^platform\/api\/sponsorship-studio\.js$|^platform\/db\/(migrate-sponsorship-studio|seed-founder-sponsorships|founder-sponsorships)\.js$|^platform\/api-handlers\/admin\/portal\/sponsorship-requests\/|^account\/sponsorship\/|^assets\/founder-sponsorships\/|^scripts\/bake-founder-creatives\.js$|^test\/(sponsorship-studio|founder-sponsorships)\.test\.js$/,
+    suites: [
+      'Sponsorship Studio E2E',
+      'Founder Sponsorship Seed Tests',
+      'Booking Lifecycle E2E',
+      'Admin Route Authority Tests',
+      'Identity Browser Tests',
+    ],
+  },
+  {
     pattern: /^platform\/db\/(?!owned-domains)/,
     suites: ['Operational DB Tests', 'Crawler DB Tests', 'Scholars DB Tests'],
   },

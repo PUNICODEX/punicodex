@@ -236,6 +236,7 @@
     document.getElementById('scholar-module').hidden = scholars.length === 0;
     document.getElementById('institution-module').hidden =
       !me.capabilities || me.capabilities.indexOf('institution.manage') === -1;
+    document.getElementById('education-module').hidden = scholars.length === 0;
 
     var initiation = (me.identity && me.identity.initiation) || { currentChapter: 0, totalChapters: 1 };
     var total = Math.max(1, Number(initiation.totalChapters) || 1);

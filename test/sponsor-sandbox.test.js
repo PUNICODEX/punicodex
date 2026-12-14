@@ -336,6 +336,10 @@ const REAL_ENDPOINTS = [
   '/api/account/downloads/',
   '/api/account/me/',
   '/api/account/institution/overview/',
+  '/api/account/institution/members/',
+  '/api/account/sponsorship/matches/',
+  '/api/account/sponsorship/requests/',
+  '/api/account/education/overview/',
   '/api/v1/scholars/institution/invitations/',
   '/api/v1/scholars/institution/policies/',
   '/api/v1/creatives/institution/dashboard/',
@@ -397,6 +401,16 @@ const PAGES = [
     html: 'institution/index.html',
     js: 'institution/institution.js',
     hooks: ['id="invite-form"', 'id="invitations-list"', 'id="policies-list"'],
+  },
+  {
+    html: 'sponsorship/index.html',
+    js: 'sponsorship/sponsorship.js',
+    hooks: ['id="match-form"', 'id="request-form"', 'id="requests-list"', 'id="placements-list"'],
+  },
+  {
+    html: 'education/index.html',
+    js: 'education/education.js',
+    hooks: ['id="ed-app"', 'id="program-scholarship"', 'id="program-creatives"'],
   },
   {
     html: 'initiation/index.html',

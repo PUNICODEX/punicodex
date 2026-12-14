@@ -114,6 +114,7 @@ async function getDashboard() {
     pendingArbitrageRow,
     pendingChangeRequestsRow,
     pendingCreativeApprovalsRow,
+    pendingSponsorshipRequestsRow,
     pendingPatronsRow,
     failedStoreOrdersRow,
     pendingMerchRow,
@@ -156,6 +157,13 @@ async function getDashboard() {
     orFallback(
       'pendingCreativeApprovals',
       get("SELECT COUNT(*) as c FROM bookings WHERE status = 'pending_approval'"),
+      null
+    ),
+    orFallback(
+      'pendingSponsorshipRequests',
+      get(
+        "SELECT COUNT(*) as c FROM sponsorship_requests WHERE status IN ('pending','partially_approved')"
+      ),
       null
     ),
     orFallback(
@@ -246,6 +254,7 @@ async function getDashboard() {
     pendingArbitrage: pendingArbitrageRow?.c || 0,
     pendingChangeRequests: pendingChangeRequestsRow?.c || 0,
     pendingCreativeApprovals: pendingCreativeApprovalsRow?.c || 0,
+    pendingSponsorshipRequests: pendingSponsorshipRequestsRow?.c || 0,
     pendingPatrons: pendingPatronsRow?.c || 0,
     failedStoreOrders: failedStoreOrdersRow?.c || 0,
     pendingMerch: pendingMerchRow?.c || 0,

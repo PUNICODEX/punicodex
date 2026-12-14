@@ -1,0 +1,41 @@
+.sr-shell { display: grid; gap: 1rem; }
+.sr-policy { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem 1.2rem; border: 1px solid rgba(110, 190, 145, 0.22); border-radius: 10px; background: rgba(110, 190, 145, 0.045); }
+.sr-policy strong { display: block; color: #b8dbc4; font-size: 0.86rem; }
+.sr-policy p { margin: 0.25rem 0 0; color: #869b8b; font-size: 0.73rem; }
+.sr-policy span { color: #9bc5a9; font-size: 0.7rem; white-space: nowrap; }
+.sr-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+.sr-toolbar-actions { display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap; }
+.sr-request-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; }
+.sr-request { padding: 1rem; border: 1px solid rgba(255,255,255,.08); border-radius: 10px; background: #131313; cursor: pointer; transition: border-color .16s, transform .16s; }
+.sr-request:hover { border-color: rgba(212,175,55,.38); transform: translateY(-1px); }
+.sr-request-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; }
+.sr-request h3 { margin: .25rem 0; color: #e8e0cc; font-size: .94rem; }
+.sr-request-id { color: #8a7a52; font-size: .61rem; letter-spacing: .08em; }
+.sr-request-meta { margin: .4rem 0 .8rem; color: #85817a; font-size: .69rem; word-break: break-word; }
+.sr-temple-list { display: flex; flex-wrap: wrap; gap: .35rem; }
+.sr-temple-chip { padding: .2rem .45rem; border: 1px solid rgba(212,175,55,.16); border-radius: 999px; color: #b4a783; font-size: .61rem; text-transform: capitalize; }
+.sr-request-foot { display: flex; justify-content: space-between; margin-top: .85rem; color: #777168; font-size: .63rem; }
+.portal-modal.sr-modal { width: min(960px, calc(100vw - 3rem)); max-width: 960px; }
+.sr-detail { display: grid; gap: 1rem; width: 100%; min-width: 0; }
+.sr-detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.sr-detail-head h2 { margin: 0; font-size: 1.25rem; }
+.sr-detail-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(240px, .7fr); gap: 1rem; }
+.sr-items { display: grid; align-content: start; gap: .55rem; }
+.sr-item { display: grid; grid-template-columns: auto 64px minmax(0,1fr) auto; align-items: center; gap: .7rem; padding: .65rem; border: 1px solid rgba(255,255,255,.07); border-radius: 7px; }
+.sr-item img { width: 64px; height: 48px; object-fit: cover; border-radius: 4px; }
+.sr-item strong { display: block; color: #ddd3bd; font-size: .76rem; text-transform: capitalize; }
+.sr-item small { display: block; color: #817a6e; font-size: .63rem; }
+.sr-item.reviewed { opacity: .65; }
+.sr-terms { display: grid; align-content: start; gap: .7rem; padding: .9rem; border: 1px solid rgba(212,175,55,.15); border-radius: 8px; background: rgba(212,175,55,.025); }
+.sr-terms h3 { margin: 0; color: #d4bd7b; font-size: .8rem; }
+.sr-terms label { display: grid; gap: .3rem; color: #a9a091; font-size: .66rem; }
+.sr-terms input, .sr-terms select, .sr-note { width: 100%; min-height: 34px; padding: .45rem .55rem; border: 1px solid rgba(255,255,255,.1); border-radius: 5px; background: #0d0d0d; color: #e4dcc9; font: .72rem system-ui, sans-serif; }
+.sr-quote-fields { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem; }
+.sr-evidence { display: grid; gap: .35rem; }
+.sr-evidence-row { display: flex; justify-content: space-between; gap: .5rem; color: #928a7b; font-size: .64rem; }
+.sr-evidence-row.eligible { color: #91c5a3; }
+.sr-evidence-row.blocked { color: #d69a8b; }
+.sr-detail-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .55rem; padding-top: .8rem; border-top: 1px solid rgba(255,255,255,.07); }
+.sr-loading { color: #8a806c; font-size: .7rem; }
+@media (max-width: 900px) { .sr-request-grid, .sr-detail-grid { grid-template-columns: 1fr; } .sr-detail { min-width: 0; } }
+@media (max-width: 560px) { .sr-request-grid { grid-template-columns: 1fr; } .sr-policy { align-items: flex-start; flex-direction: column; } .sr-item { grid-template-columns: auto 48px minmax(0,1fr); } .sr-item > :last-child { grid-column: 3; } }

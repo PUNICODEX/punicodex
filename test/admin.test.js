@@ -141,12 +141,21 @@ test('expired tokens are rejected', async () => {
 });
 
 test('getBookingStats returns zeroed defaults', async () => {
+  const empty = await getBookingStats('nonexistent-temple');
+  assert.strictEqual(empty.totalLive, 0);
+  assert.strictEqual(empty.totalPending, 0);
+  assert.strictEqual(empty.revenueCents, 0);
+
   const stats = await getBookingStats();
+  const db = new Database(getTestDbPath(__filename), { readonly: true });
+  const expectedLive = db
+    .prepare("SELECT COUNT(*) AS c FROM bookings WHERE status = 'live'")
+    .get().c;
+  db.close();
   assert.strictEqual(typeof stats.totalLive, 'number');
   assert.strictEqual(typeof stats.totalPending, 'number');
   assert.strictEqual(typeof stats.revenueCents, 'number');
-  assert.strictEqual(stats.totalLive, 0);
-  assert.strictEqual(stats.totalPending, 0);
+  assert.strictEqual(stats.totalLive, expectedLive);
 });
 
 test('getBookingStats filters by site slug', async () => {

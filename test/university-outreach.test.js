@@ -235,13 +235,21 @@ test('leasing page: the patrons tab deep-link resolves (regression)', () => {
     path.join(__dirname, '..', 'platform', 'public', 'admin-portal', 'leasing', 'index.html'),
     'utf8'
   );
-  for (const tab of ['bookings', 'creative-review', 'tenants', 'patrons', 'discounts', 'orders']) {
+  for (const tab of [
+    'opportunities',
+    'bookings',
+    'creative-review',
+    'tenants',
+    'patrons',
+    'discounts',
+    'orders',
+  ]) {
     assert.ok(html.includes(`id="tab-${tab}"`), `missing panel #tab-${tab}`);
     assert.ok(html.includes(`data-tab="${tab}"`), `missing button data-tab="${tab}"`);
   }
   assert.ok(
     html.includes(
-      "var TABS = ['bookings', 'creative-review', 'tenants', 'patrons', 'discounts', 'orders'];"
+      "var TABS = ['opportunities', 'bookings', 'creative-review', 'tenants', 'patrons', 'discounts', 'orders'];"
     ),
     'TABS registry drifted'
   );

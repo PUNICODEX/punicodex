@@ -11,6 +11,7 @@
     <title>Admin Portal — Leasing | PuniCodex</title>
     <link rel="stylesheet" href="/assets/fonts/fonts.css?v=8c5b8a17eb">
     <link rel="stylesheet" href="../portal.css?v=acabd82adb">
+    <link rel="stylesheet" href="./sponsorship-requests.css?v=3">
     <link rel="icon" type="image/svg+xml" href="/assets/brand/02-favicons/favicon.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/02-favicons/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/02-favicons/favicon-16x16.png">
@@ -26,16 +27,31 @@
     <main id="portal-main" class="portal-main">
         <div class="portal-page-head">
             <h1>Leasing</h1>
-            <p>Temple ad-space leasing — booking pipeline, patron subscriptions, and the tenant directory.</p>
+            <p>Complimentary founding placements, traffic-evidenced commercial terms, creative review, and the complete booking pipeline.</p>
         </div>
 
         <div class="portal-form-row" role="tablist" aria-label="Leasing sections" style="margin-bottom:1rem;">
+            <button type="button" class="btn btn-secondary btn-sm" role="tab" id="tabbtn-opportunities" data-tab="opportunities" aria-selected="false" aria-controls="tab-opportunities">Sponsorship Requests</button>
             <button type="button" class="btn btn-primary btn-sm" role="tab" id="tabbtn-bookings" data-tab="bookings" aria-selected="true" aria-controls="tab-bookings">Bookings</button>
             <button type="button" class="btn btn-secondary btn-sm" role="tab" id="tabbtn-creative-review" data-tab="creative-review" aria-selected="false" aria-controls="tab-creative-review">Creative Review</button>
             <button type="button" class="btn btn-secondary btn-sm" role="tab" id="tabbtn-tenants" data-tab="tenants" aria-selected="false" aria-controls="tab-tenants">Tenants</button>
             <button type="button" class="btn btn-secondary btn-sm" role="tab" id="tabbtn-patrons" data-tab="patrons" aria-selected="false" aria-controls="tab-patrons">Patrons</button>
             <button type="button" class="btn btn-secondary btn-sm" role="tab" id="tabbtn-discounts" data-tab="discounts" aria-selected="false" aria-controls="tab-discounts">Discounts</button>
             <button type="button" class="btn btn-secondary btn-sm" role="tab" id="tabbtn-orders" data-tab="orders" aria-selected="false" aria-controls="tab-orders">Store Orders</button>
+        </div>
+
+        <div id="tab-opportunities" role="tabpanel" aria-labelledby="tabbtn-opportunities" hidden>
+            <div class="sr-shell">
+                <section class="sr-policy" aria-label="Complimentary placement policy">
+                    <div><strong>Fill the frames first.</strong><p>Every request defaults to a complimentary founding placement. A quote is blocked unless every selected temple clears the human-traffic threshold.</p></div>
+                    <span id="sr-threshold">Reading quote gate…</span>
+                </section>
+                <section aria-label="Sponsorship request statistics"><div class="stat-grid" id="sr-stats"></div></section>
+                <section class="panel" aria-label="Sponsorship request decision queue">
+                    <div class="sr-toolbar"><div><h2 class="panel-title">Constellation decision queue</h2><p class="panel-sub">Review each temple, its creative, and the commercial terms before approval.</p></div><div class="sr-toolbar-actions"><button type="button" class="btn btn-secondary btn-sm" id="sr-seed-founder" title="Publish the founder's nine live projects into resonant flagship frames (complimentary, idempotent)">Seed Founder Placements</button><label class="field" style="margin:0"><select id="sr-status" aria-label="Filter sponsorship requests"><option value="">All requests</option><option value="pending">Pending</option><option value="partially_approved">Partially approved</option><option value="approved">Approved</option><option value="awaiting_payment">Awaiting payment</option><option value="rejected">Rejected</option></select></label></div></div>
+                    <div id="sr-list" style="margin-top:1rem"><div class="state-block">Open this tab to load requests…</div></div>
+                </section>
+            </div>
         </div>
 
         <!-- ═══ Bookings ═══ -->
@@ -326,7 +342,8 @@
         </div>
     </main>
 
-    <script src="../portal.js?v=efb21e4751"></script>
+    <script src="../portal.js?v=5c8ecdfedf"></script>
+    <script src="./sponsorship-requests.js?v=5"></script>
     <script>
     (function () {
         var PAGE_SIZE = 50;
@@ -1618,7 +1635,7 @@
 
         // ── Tabs ──────────────────────────────────────────────
 
-        var TABS = ['bookings', 'creative-review', 'tenants', 'patrons', 'discounts', 'orders'];
+        var TABS = ['opportunities', 'bookings', 'creative-review', 'tenants', 'patrons', 'discounts', 'orders'];
 
         function showTab(name) {
             if (TABS.indexOf(name) === -1) name = 'bookings';
@@ -1636,6 +1653,10 @@
                 else url.searchParams.set('tab', name);
                 window.history.replaceState(null, '', url.toString());
             } catch (e) { /* URL API unavailable — tab state is cosmetic */ }
+            if (name === 'opportunities') {
+                window.SponsorshipRequests.loadOnce();
+                document.getElementById('sr-status').onchange = window.SponsorshipRequests.load;
+            }
             if (name === 'creative-review' && !creativeReviewLoaded) {
                 creativeReviewLoaded = true;
                 loadCreativeReview();

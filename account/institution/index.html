@@ -7,7 +7,9 @@
   <title>Institution Administration — PuniCodex Account</title>
   <meta name="description" content="Invite students, review invitations, and control academic and personal-commerce capabilities for your institution.">
   <link rel="stylesheet" href="/assets/fonts/fonts.css?v=8c5b8a17eb">
-  <link rel="stylesheet" href="/account/sandbox.css?v=7">
+  <link rel="stylesheet" href="/account/sandbox.css?v=8">
+  <link rel="stylesheet" href="/account/education/education.css?v=1">
+  <link rel="stylesheet" href="/account/institution/institution.css?v=1">
   <link rel="icon" type="image/svg+xml" href="/assets/brand/02-favicons/favicon.svg">
 </head>
 <body data-page="institution">
@@ -31,6 +33,7 @@
           <div class="sb-form-row">
             <div class="sb-field"><label for="invite-department">Department <span class="sb-field-note">required for department-scoped invitations</span></label><input id="invite-department" type="text" maxlength="100" placeholder="Classics"></div>
             <div class="sb-field"><label for="invite-role">Academic role</label><select id="invite-role"><option value="student">Student — submit work</option><option value="reviewer">Reviewer — review work</option><option value="dept_admin">Department admin — manage one department</option><option value="inst_admin">Institution admin — manage the institution</option></select></div>
+            <div class="sb-field ia-program-field"><label for="invite-program">Department learning program <span class="sb-field-note">sets scholarly and creative scope</span></label><select id="invite-program"><option value="">Keep the current department policy</option><option value="humanities">Humanities · scholarly editing</option><option value="design">Graphic design · creative publishing</option><option value="marketing">Marketing · myth-to-modernity creative practice</option><option value="integrated">Integrated · scholarly + creative</option></select></div>
           </div>
           <button class="sb-btn sb-btn-primary" id="invite-submit" type="submit">Send Invitations</button>
           <p class="sb-form-message" id="invite-message" role="alert"></p>
@@ -45,13 +48,14 @@
         <div id="policies-list"><div class="sb-state">Loading policy…</div></div>
       </section>
       <section class="sb-section" aria-labelledby="members-heading">
-        <div class="sb-section-head"><h2 id="members-heading">Existing members</h2></div>
-        <a class="sb-panel sb-panel-link" href="/scholars/dept-admin/"><h3>Manage current students and reviewers →</h3><p class="sb-panel-sub">Profile changes, role promotions, password resets, and immediate account revocation live in the established Scholars department portal.</p></a>
+        <div class="sb-section-head"><div><h2 id="members-heading">People &amp; access</h2><p class="sb-section-note">Every current member in your authorized department scope</p></div><button class="sb-btn sb-btn-ghost sb-btn-sm" id="members-refresh" type="button">Refresh</button></div>
+        <div class="ia-member-note"><strong>Immediate revocation</strong><span>Disabling a member ends academic access and revokes their active sessions. Their separate customer identity and purchase history remain intact.</span></div>
+        <div id="members-list"><div class="sb-state">Loading current members…</div></div>
       </section>
     </div>
   </main>
   <footer class="sb-footer"><p>© 2026 PuniCodex · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/contact/">Contact</a></p></footer>
-  <script src="/account/sandbox.js?v=7"></script>
-  <script src="/account/institution/institution.js?v=2"></script>
+  <script src="/account/sandbox.js?v=8"></script>
+  <script src="/account/institution/institution.js?v=3"></script>
 </body>
 </html>

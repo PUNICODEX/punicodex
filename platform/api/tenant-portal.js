@@ -480,8 +480,8 @@ async function getMe(account) {
   // Self-heal the sponsor/patron flags from the live linkage: accounts
   // provisioned while the email match was case-broken (or before a booking
   // existed) otherwise keep stale zero flags forever.
-  const isSponsor = bookings.length > 0;
-  const isPatron = patrons.length > 0;
+  const isSponsor = bookings.length > 0 || Boolean(account.isSponsor);
+  const isPatron = patrons.length > 0 || Boolean(account.isPatron);
   if (isSponsor !== account.isSponsor || isPatron !== account.isPatron) {
     await run(
       `UPDATE tenant_accounts
@@ -1015,6 +1015,28 @@ async function stageImage(accountId, parsed) {
   return stored.url;
 }
 
+async function stageSponsorshipImage(accountId, image, { width, height, filename } = {}) {
+  const parsed = parseBase64Image(image);
+  if (parsed.error) throw portalError(400, parsed.error, 'invalid_image');
+  let finalBuffer;
+  try {
+    finalBuffer = await normalizeCreativeBuffer(parsed.buffer, width, height);
+  } catch (err) {
+    throw portalError(
+      400,
+      `We could not process this image (${err.message}). Try a different file.`
+    );
+  }
+  const dimensionError = validateCreativeDimensions(finalBuffer, width, height);
+  if (dimensionError) throw portalError(400, dimensionError, 'invalid_dimensions');
+  return stageImage(accountId, {
+    ...parsed,
+    buffer: finalBuffer,
+    mimeType: 'image/png',
+    filename,
+  });
+}
+
 function sanitizeRequest(row) {
   if (!row) return null;
   let payload = null;
@@ -1048,8 +1070,9 @@ async function createChangeRequest(account, { type, target, payload } = {}) {
   if (!['image', 'social_links'].includes(type)) {
     throw portalError(400, "type must be 'image' or 'social_links'");
   }
-  const targetId = parseInt(target, 10);
-  if (Number.isNaN(targetId)) throw portalError(400, 'target must be a numeric id');
+  const rawTarget = String(target ?? '').trim();
+  if (!/^\d+$/.test(rawTarget)) throw portalError(400, 'target must be a numeric id');
+  const targetId = Number.parseInt(rawTarget, 10);
 
   let targetKind;
   let storedPayload;
@@ -1364,6 +1387,7 @@ module.exports = {
   pauseOwnBooking,
   updateOwnBookingMeta,
   createChangeRequest,
+  stageSponsorshipImage,
   listChangeRequests,
   adminListChangeRequests,
   adminListTenants,

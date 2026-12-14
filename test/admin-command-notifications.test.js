@@ -19,13 +19,19 @@ const shell = fs.readFileSync(
 );
 
 test('dashboard counts every decision queue', () => {
-  for (const key of ['pendingCreativeApprovals', 'pendingPatrons', 'failedStoreOrders']) {
+  for (const key of [
+    'pendingCreativeApprovals',
+    'pendingSponsorshipRequests',
+    'pendingPatrons',
+    'failedStoreOrders',
+  ]) {
     assert.ok(svc.includes(key), `dashboard payload missing ${key}`);
   }
   assert.match(svc, /bookings WHERE status = 'pending_approval'/);
 });
 
 test('command page renders the new queues and self-refreshes', () => {
+  assert.match(command, /Sponsorship constellations/);
   assert.match(command, /Creative reviews/);
   assert.match(command, /Store fulfillment failures/);
   assert.match(command, /setInterval/);

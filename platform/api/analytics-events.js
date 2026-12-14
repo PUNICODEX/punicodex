@@ -312,6 +312,12 @@ const EVENT_REGISTRY = {
     optionalProps: ['page_type', 'properties'],
     validate: validatePathEvent,
   },
+  sponsorship_request_created: {
+    version: 1,
+    requiredProps: ['path', 'session_hash'],
+    optionalProps: ['page_type', 'properties'],
+    validate: validatePathEvent,
+  },
   initiation_progress: {
     version: 1,
     requiredProps: ['path', 'session_hash'],

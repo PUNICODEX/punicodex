@@ -26,7 +26,19 @@
   }
 
   function enter() {
-    window.location.replace(safeNext());
+    var requested = new URLSearchParams(window.location.search).get('next');
+    if (requested) {
+      window.location.replace(safeNext());
+      return;
+    }
+    S.api('/api/account/me/')
+      .then(function (me) {
+        var scholars = me.identity && me.identity.scholars;
+        window.location.replace(scholars && scholars.length ? '/account/education/' : '/account/');
+      })
+      .catch(function () {
+        window.location.replace('/account/');
+      });
   }
 
   function initLoginView() {
@@ -171,7 +183,7 @@
 
     S.api('/api/account/me/')
       .then(function () {
-        window.location.replace(safeNext());
+        enter();
       })
       .catch(function () {
         show('view-login');

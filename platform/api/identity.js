@@ -692,7 +692,10 @@ async function getCapabilities(accountOrId) {
   const scholar = scholars.find(
     (profile) => scholarIsActive(profile) && institutionIsActive(profile)
   );
-  if (!scholar) capabilities.add('store.purchase');
+  if (!scholar) {
+    capabilities.add('store.purchase');
+    capabilities.add('sponsorship.book');
+  }
 
   if (tenant?.status === 'active') {
     if (tenant.is_sponsor) {
@@ -796,6 +799,7 @@ async function getMe(account) {
     identity: {
       linkedSystems: links.map((link) => link.system),
       scholars: scholars.map((profile) => ({
+        id: profile.id,
         role: profile.role,
         department: profile.department,
         institutionId: profile.institution_id,
@@ -1185,6 +1189,152 @@ async function getInstitutionOverview(accountId) {
   };
 }
 
+async function listInstitutionMembers(accountId) {
+  const actor = await institutionActor(accountId);
+  const scoped = actor.role === 'dept_admin';
+  return operational.all(
+    `SELECT u.id, u.email, u.display_name, u.role, u.department, u.status, u.account_status,
+            u.created_at, u.last_seen_at, l.account_id
+       FROM scholars_users u
+       LEFT JOIN identity_links l ON l.system = 'scholar' AND CAST(l.external_id AS INTEGER) = u.id
+      WHERE u.institution_id = $1 ${scoped ? 'AND u.department = $2' : ''}
+      ORDER BY u.role, u.department, u.email`,
+    scoped ? [actor.institution_id, actor.department] : [actor.institution_id]
+  );
+}
+
+async function setInstitutionMemberStatus(accountId, userId, active) {
+  const actor = await institutionActor(accountId);
+  const target = await operational.get('SELECT * FROM scholars_users WHERE id = $1', [userId]);
+  if (!target || Number(target.institution_id) !== Number(actor.institution_id)) {
+    throw identityError(404, 'Institution member not found', 'member_not_found');
+  }
+  if (Number(target.id) === Number(actor.id)) {
+    throw identityError(409, 'You cannot change your own access', 'self_revocation_forbidden');
+  }
+  if (actor.role === 'dept_admin') {
+    if (target.role !== 'student' || target.department !== actor.department) {
+      throw identityError(
+        403,
+        'Department admins may manage only their own students',
+        'scope_forbidden'
+      );
+    }
+  } else if (['inst_admin', 'curator'].includes(target.role)) {
+    throw identityError(
+      403,
+      'Institution administrators cannot revoke peer administration',
+      'scope_forbidden'
+    );
+  }
+  await operational.run(
+    `UPDATE scholars_users SET status = $1, account_status = $2 WHERE id = $3`,
+    [active ? 'active' : 'suspended', active ? 'active' : 'disabled', target.id]
+  );
+  const owner = await operational.get(
+    "SELECT account_id FROM identity_links WHERE system = 'scholar' AND external_id = $1",
+    [String(target.id)]
+  );
+  if (!active && owner) await revokeAllSessions(owner.account_id);
+  await recordAudit({
+    accountId: owner?.account_id || null,
+    actorAccountId: accountId,
+    action: active ? 'institution.member_enabled' : 'institution.member_disabled',
+    resourceType: 'scholar_user',
+    resourceId: target.id,
+    details: { department: target.department, role: target.role },
+  });
+  return { success: true, userId: target.id, active };
+}
+
+const INSTITUTION_PROGRAMS = {
+  humanities: { 'scholars.edit': 'allow', 'creatives.upload': 'deny', 'authenticity.use': 'allow' },
+  design: { 'scholars.edit': 'deny', 'creatives.upload': 'allow', 'authenticity.use': 'allow' },
+  marketing: { 'scholars.edit': 'deny', 'creatives.upload': 'allow', 'authenticity.use': 'allow' },
+  integrated: {
+    'scholars.edit': 'allow',
+    'creatives.upload': 'allow',
+    'authenticity.use': 'allow',
+  },
+};
+
+async function setInstitutionProgram(accountId, { department, program }) {
+  const actor = await institutionActor(accountId);
+  const scope = String(department || '')
+    .trim()
+    .slice(0, 100);
+  if (!scope || !Object.hasOwn(INSTITUTION_PROGRAMS, program)) {
+    throw identityError(
+      400,
+      'A department and valid learning program are required',
+      'invalid_program'
+    );
+  }
+  if (actor.role === 'dept_admin' && actor.department !== scope) {
+    throw identityError(
+      403,
+      'Department admins may design only their own program',
+      'scope_forbidden'
+    );
+  }
+  const policies = INSTITUTION_PROGRAMS[program];
+  await operational.transaction(async (tx) => {
+    for (const [capability, effect] of Object.entries(policies)) {
+      await tx.run(
+        `INSERT INTO institution_capability_policies
+           (id, institution_id, department, capability, effect, updated_by)
+         VALUES ($1,$2,$3,$4,$5,$6)
+         ON CONFLICT (institution_id, department, capability) DO UPDATE SET
+           effect = EXCLUDED.effect, updated_by = EXCLUDED.updated_by, updated_at = CURRENT_TIMESTAMP`,
+        [crypto.randomUUID(), actor.institution_id, scope, capability, effect, accountId]
+      );
+    }
+  });
+  await recordAudit({
+    accountId,
+    actorAccountId: accountId,
+    action: 'institution.program_updated',
+    resourceType: 'institution',
+    resourceId: actor.institution_id,
+    details: { department: scope, program },
+  });
+  return { department: scope, program, policies };
+}
+
+async function getEducationWorkspace(accountId) {
+  const profiles = await getScholarProfiles(accountId);
+  const profile = profiles.find((item) => scholarIsActive(item) && institutionIsActive(item));
+  if (!profile) throw identityError(403, 'No active educational membership', 'education_forbidden');
+  const [capabilities, edits] = await Promise.all([
+    getCapabilities(accountId),
+    operational.all(
+      `SELECT e.id, e.status, e.created_at, e.updated_at, t.entry_id AS temple_id,
+              t.name AS temple_name, s.key AS section_key, s.label AS section_label
+         FROM scholars_edits e
+         JOIN scholars_sections s ON s.id = e.section_id
+         JOIN scholars_temples t ON t.id = s.temple_id
+        WHERE e.user_id = $1 ORDER BY e.updated_at DESC LIMIT 12`,
+      [profile.id]
+    ),
+  ]);
+  return {
+    institution: {
+      id: profile.institution_id,
+      name: profile.institution_name,
+      department: profile.department,
+      role: profile.role,
+    },
+    capabilities,
+    programs: {
+      scholarship: capabilities.includes('scholars.edit'),
+      creatives: capabilities.includes('creatives.upload'),
+      review: capabilities.includes('scholars.review'),
+      administration: capabilities.includes('institution.manage'),
+    },
+    edits,
+  };
+}
+
 async function adminListInstitutions() {
   const rows = await operational.all(
     `SELECT id, name, slug, status, sponsorship_status, sponsorship_expires_at
@@ -1433,6 +1583,10 @@ module.exports = {
   listInstitutionPolicies,
   institutionActor,
   getInstitutionOverview,
+  listInstitutionMembers,
+  setInstitutionMemberStatus,
+  setInstitutionProgram,
+  getEducationWorkspace,
   adminListAccounts,
   adminGetAccount,
   adminSetAccountStatus,

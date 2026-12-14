@@ -1,0 +1,10 @@
+.ia-program-field { grid-column: 1 / -1; }
+.ia-member-note { display: flex; gap: 1rem; margin-bottom: .8rem; padding: .8rem 1rem; border: 1px solid rgba(157,182,219,.13); border-radius: 8px; background: rgba(157,182,219,.035); font-size: .69rem; line-height: 1.6; }
+.ia-member-note strong { color: #b7c9e3; white-space: nowrap; }
+.ia-member-note span { color: #8593a5; }
+.ia-member-person strong { display: block; color: #ddd6c9; font-size: .75rem; }
+.ia-member-person small { display: block; color: #827d74; font-size: .63rem; }
+.ia-access-state { display: inline-flex; align-items: center; gap: .35rem; color: #9fc6aa; font-size: .65rem; }
+.ia-access-state.disabled { color: #c89494; }
+.ia-access-state::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+@media (max-width: 600px) { .ia-member-note { flex-direction: column; gap: .25rem; } }

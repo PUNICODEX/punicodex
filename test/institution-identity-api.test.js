@@ -52,6 +52,7 @@ async function run() {
   });
 
   let invitations;
+  let studentAuth;
   await test('bulk invitations reject missing CSRF then create and list real one-time links', async () => {
     const payload = {
       emailsText: 'student@identity.test\nsecond@identity.test',
@@ -89,7 +90,20 @@ async function run() {
       body: { token, password: 'student-password-12' },
     });
     assert.strictEqual(accepted.status, 200, JSON.stringify(accepted.body));
+    studentAuth = centralCookies(accepted.headers);
     const account = await identity.getAccountByEmail('student@identity.test');
+    const blockedSponsorship = await invoke(
+      accountHandler,
+      'POST',
+      '/api/account/sponsorship/requests/',
+      {
+        params: { slug: ['sponsorship', 'requests'] },
+        headers: { cookie: studentAuth.cookie, 'x-csrf-token': studentAuth.csrf },
+        body: { businessName: 'Should not pass', items: [] },
+      }
+    );
+    assert.strictEqual(blockedSponsorship.status, 403);
+    assert.strictEqual(blockedSponsorship.body.code, 'sponsorship_forbidden');
     const capabilities = await identity.getCapabilities(account.id);
     assert.ok(capabilities.includes('scholars.edit'));
     assert.ok(capabilities.includes('creatives.upload'));
@@ -124,6 +138,56 @@ async function run() {
       listed.body.data.items.find((item) => item.id === invitations[0].id).status,
       'accepted'
     );
+  });
+
+  await test('education workspace and department programs resolve real student capabilities', async () => {
+    const admin = await identity.getAccountByEmail('admin@loadtest.academy');
+    await identity.setInstitutionProgram(admin.id, { department: 'Classics', program: 'design' });
+    const student = await identity.getAccountByEmail('student@identity.test');
+    let capabilities = await identity.getCapabilities(student.id);
+    assert.ok(!capabilities.includes('scholars.edit'));
+    assert.ok(capabilities.includes('creatives.upload'));
+    await identity.setInstitutionProgram(admin.id, {
+      department: 'Classics',
+      program: 'humanities',
+    });
+    capabilities = await identity.getCapabilities(student.id);
+    assert.ok(capabilities.includes('scholars.edit'));
+    assert.ok(!capabilities.includes('creatives.upload'));
+    const workspace = await invoke(accountHandler, 'GET', '/api/account/education/overview/', {
+      params: { slug: ['education', 'overview'] },
+      headers: { cookie: studentAuth.cookie },
+    });
+    assert.strictEqual(workspace.status, 200, JSON.stringify(workspace.body));
+    assert.strictEqual(workspace.body.institution.name, 'Load Test Academy');
+    assert.strictEqual(workspace.body.programs.scholarship, true);
+    assert.strictEqual(workspace.body.programs.creatives, false);
+  });
+
+  await test('institution member directory disables access and revokes the student session immediately', async () => {
+    const members = await invoke(accountHandler, 'GET', '/api/account/institution/members/', {
+      params: { slug: ['institution', 'members'] },
+      headers: { cookie: auth.cookie },
+    });
+    assert.strictEqual(members.status, 200, JSON.stringify(members.body));
+    const student = members.body.items.find((item) => item.email === 'student@identity.test');
+    assert.ok(student);
+    const disabled = await invoke(
+      accountHandler,
+      'PATCH',
+      `/api/account/institution/members/${student.id}/`,
+      {
+        params: { slug: ['institution', 'members', String(student.id)] },
+        headers: { cookie: auth.cookie, 'x-csrf-token': auth.csrf },
+        body: { active: false },
+      }
+    );
+    assert.strictEqual(disabled.status, 200, JSON.stringify(disabled.body));
+    const resolved = await identity.resolveSession(
+      { headers: { cookie: studentAuth.cookie } },
+      { setHeader() {}, clearCookie() {} }
+    );
+    assert.strictEqual(resolved, null);
   });
 
   await api.cleanup();

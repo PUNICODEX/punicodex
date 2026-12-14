@@ -152,6 +152,9 @@ test('migration creates the digest_log table', () => {
 // ── Weekly digest ──
 
 test('weekly digest emails the live sponsor and the active patron, logging both', async () => {
+  // The golden DB carries live founder placements; end them in this isolated
+  // copy so the digest fixture counts only its own sponsor.
+  await run("UPDATE bookings SET status = 'ended' WHERE status = 'live'");
   await createLiveSponsorBooking();
   digestPatronId = await createActivePatron({
     email: PATRON_EMAIL,
