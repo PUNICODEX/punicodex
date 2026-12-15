@@ -228,6 +228,49 @@ module.exports = async (req, res) => {
       return res.status(405).json({ error: 'Method not allowed' });
     }
 
+    if (slugParts[0] === 'patronage') {
+      const studio = require('../../platform/api/patronage-studio');
+      const resolved = await identity.requireAccount(req, res, { write: req.method !== 'GET' });
+      if (!resolved) return;
+      if (req.method === 'POST') {
+        const capabilities = await identity.getCapabilities(resolved.account.id);
+        if (!capabilities.includes('patron.subscribe')) {
+          return res.status(403).json({
+            error: 'Your institution has not enabled personal patronage for this account.',
+            code: 'patronage_forbidden',
+          });
+        }
+        if (!(await checkUploadRateLimit(req, res, resolved.account))) return;
+      }
+      if (slugParts.length === 2 && slugParts[1] === 'matches' && req.method === 'GET') {
+        return res.json(await studio.matchTemples(resolved.account, req.query));
+      }
+      if (slugParts.length === 2 && slugParts[1] === 'plans') {
+        if (req.method === 'GET')
+          return res.json({ items: await studio.listPlans(resolved.account.id) });
+        if (req.method === 'POST') {
+          return res.status(201).json({ plan: await studio.createPlan(resolved.account, body) });
+        }
+      }
+      if (
+        slugParts.length === 4 &&
+        slugParts[1] === 'plans' &&
+        slugParts[3] === 'checkout' &&
+        req.method === 'POST'
+      ) {
+        return res.json(await studio.checkoutNext(resolved.account, slugParts[2]));
+      }
+      if (
+        slugParts.length === 4 &&
+        slugParts[1] === 'plans' &&
+        slugParts[3] === 'cancel' &&
+        req.method === 'POST'
+      ) {
+        return res.json({ plan: await studio.cancelPlan(resolved.account.id, slugParts[2]) });
+      }
+      return res.status(405).json({ error: 'Method not allowed' });
+    }
+
     if (slugParts.length === 1 && slugParts[0] === 'downloads') {
       const resolved = await identity.requireAccount(req, res, {
         write: req.method === 'POST' || req.method === 'DELETE',

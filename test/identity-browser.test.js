@@ -201,6 +201,56 @@ async function mockAll(page) {
   await mock(page, '/api/account/me/', fixtureMe());
   await mock(page, '/api/account/downloads/', { items: [] });
   await mock(page, '/api/account/sponsorship/requests/', { items: [] });
+  await mock(page, '/api/account/requests/', { items: [] });
+  await mock(page, '/api/account/patronage/plans/', { items: [] });
+  await mock(page, '/api/account/patronage/matches/', {
+    policy: {
+      monthlyCents: 500,
+      limitPerTemple: 20,
+      maxTemples: 12,
+      checkoutModel: 'sequential_subscriptions',
+    },
+    engine: { scoreLabel: 'Evidence index, not a performance forecast' },
+    profile: { values: ['wisdom'] },
+    items: [
+      {
+        templeId: 'nike',
+        name: 'Níkē',
+        pantheon: 'Greek',
+        fitScore: 91,
+        matchLabel: 'Exceptional resonance',
+        reasons: [
+          {
+            lead: 'Victory is a value you carry.',
+            why: 'Níkē personifies the victory your inscription celebrates.',
+          },
+        ],
+        remaining: 19,
+        activeCount: 1,
+        ownStatus: null,
+        monthlyCents: 500,
+        sharedPatterns: [],
+      },
+      {
+        templeId: 'athena',
+        name: 'Athēnâ',
+        pantheon: 'Greek',
+        fitScore: 89,
+        matchLabel: 'Strong resonance',
+        reasons: [
+          {
+            lead: 'Wisdom has a primary seat here.',
+            why: 'Athēnâ joins wisdom, craft, and civic care.',
+          },
+        ],
+        remaining: 20,
+        activeCount: 0,
+        ownStatus: null,
+        monthlyCents: 500,
+        sharedPatterns: [],
+      },
+    ],
+  });
   await mock(page, '/api/account/sponsorship/suggestions/', {
     items: [
       {
@@ -959,6 +1009,17 @@ test('sponsor composes a multi-temple constellation with independent creatives',
   assert.strictEqual(await page.locator('.sa-hero').isVisible(), false);
   assert.ok(await noOverflow(page));
   await shot(page, 'sponsorship-atelier-requests-desktop');
+  await page.locator('#tab-creatives').click();
+  await page.locator('#request-forms').waitFor({ state: 'visible' });
+  assert.ok(await page.locator('#request-forms .sb-studio').isVisible());
+  const creativeText = await page.locator('#request-forms').innerText();
+  assert.match(creativeText, /Crown Banner/);
+  assert.match(creativeText, /Pause/);
+  const accountNav = await page.locator('.sb-nav').innerText();
+  assert.ok(accountNav.includes('Patronage'));
+  assert.ok(!accountNav.includes('Creative Studio'));
+  assert.ok(!accountNav.includes('Placements'));
+  await shot(page, 'sponsorship-atelier-creatives-desktop');
   assert.deepStrictEqual(errors, []);
   await page.close();
 });
@@ -978,6 +1039,98 @@ test('sponsorship discovery remains composed and overflow-safe on mobile', async
     document.getElementById('context-eyebrow').textContent.includes('Expansion mode')
   );
   assert.ok(await noOverflow(page));
+  await page.close();
+});
+
+test('patronage composes a durable multi-temple plan and continues checkout', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1050 } });
+  const errors = [];
+  let submission = null;
+  let plan = null;
+  let checkoutCount = 0;
+  page.on('pageerror', (error) => errors.push(error.message));
+  await mockAll(page);
+  await page.route('**/api/account/patronage/plans/', async (route) => {
+    if (route.request().method() === 'POST') {
+      submission = route.request().postDataJSON();
+      plan = {
+        id: 'plan-browser',
+        publicId: 'PP-BROWSER1',
+        status: 'active',
+        displayName: submission.displayName,
+        monthlyCents: 500,
+        totalMonthlyCents: 0,
+        completed: 0,
+        total: submission.templeIds.length,
+        createdAt: '2026-12-15T00:00:00Z',
+        items: submission.templeIds.map((templeId, index) => ({
+          id: `plan-item-${templeId}`,
+          templeId,
+          name: templeId === 'nike' ? 'Níkē' : 'Athēnâ',
+          position: index + 1,
+          patronId: index + 1,
+          patronStatus: 'pending_payment',
+          status: 'pending_checkout',
+        })),
+      };
+      return route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        body: JSON.stringify({ plan }),
+      });
+    }
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ items: plan ? [plan] : [] }),
+    });
+  });
+  await page.route('**/api/account/patronage/plans/plan-browser/checkout/', async (route) => {
+    checkoutCount += 1;
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        sessionUrl: `${base}/account/patronage/?plan=plan-browser&patron=success`,
+        sessionId: 'cs_browser_patronage',
+      }),
+    });
+  });
+  await page.goto(`${base}/account/patronage/`, { waitUntil: 'domcontentloaded' });
+  await page.locator('[data-pa-select="nike"]').waitFor({ state: 'visible' });
+  await page.locator('#pa-interests').fill('wisdom');
+  await page.locator('#pa-interests').press('Enter');
+  await page.locator('[data-pa-select="nike"]').click();
+  await page.locator('[data-pa-select="athena"]').click();
+  await page.locator('#pa-display-name').fill('Browser Patron');
+  await page.locator('#pa-title-input').fill('Keeper of Names');
+  await shot(page, 'patronage-discover-desktop');
+  await page.locator('#pa-plan-submit').click();
+  await page.waitForFunction(() =>
+    document.getElementById('pa-message').textContent.includes('PP-BROWSER1')
+  );
+  assert.deepStrictEqual(submission.templeIds, ['nike', 'athena']);
+  assert.strictEqual(submission.displayName, 'Browser Patron');
+  assert.strictEqual(await page.locator('#pa-plans').isVisible(), true);
+  await page.locator('[data-pa-checkout="plan-browser"]').click();
+  await page.waitForURL(/patron=success/);
+  assert.strictEqual(checkoutCount, 1);
+  assert.ok(await noOverflow(page));
+  await shot(page, 'patronage-plans-desktop');
+  assert.deepStrictEqual(errors, []);
+  await page.close();
+});
+
+test('patronage discovery and composer remain overflow-safe on mobile', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await mockAll(page);
+  await page.goto(`${base}/account/patronage/`, { waitUntil: 'domcontentloaded' });
+  await page.locator('[data-pa-select="nike"]').waitFor({ state: 'visible' });
+  assert.ok(await noOverflow(page));
+  await page.locator('[data-pa-select="nike"]').click();
+  assert.strictEqual(await page.locator('#pa-plan-form').isVisible(), true);
+  assert.ok(await noOverflow(page));
+  await shot(page, 'patronage-mobile');
   await page.close();
 });
 

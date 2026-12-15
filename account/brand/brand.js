@@ -19,7 +19,7 @@
  *     Bundle takeovers edit the destination URL only — per-frame headlines
  *     are set by the team.
  *   - Publish / Pause controls riding the account booking endpoints.
- *   - Patron social-link changes and the request history, unchanged.
+ *   - Embeddable inside Sponsorship; personal patron links live in Patronage.
  *
  * Endpoints: GET /api/account/me/, GET|POST /api/account/requests/,
  * POST /api/account/bookings/:id/meta|publish|pause/.
@@ -29,7 +29,6 @@
 
   var S = window.Sandbox;
   var STUDIO_STATUSES = ['pending_upload', 'pending_approval', 'approved', 'live', 'rejected'];
-  var SOCIAL_PLATFORMS = ['x', 'instagram', 'linkedin', 'tiktok', 'youtube', 'github', 'website'];
   var TIMELINE_STEPS = ['Applied', 'Paid', 'Creative', 'Approved', 'Live'];
 
   function readFileAsDataUri(file) {
@@ -206,29 +205,6 @@
     );
   }
 
-  /** Patron social-link cards — ported unchanged from the pre-studio page. */
-  function patronCardHtml(p) {
-    return (
-      '<div class="sb-panel">' +
-      '<h3>Change social links — ' + S.esc(p.templeId) + '</h3>' +
-      '<p class="sb-panel-sub">Currently: ' + (p.socialUrl ? S.esc(p.socialPlatform + ' — ' + p.socialUrl) : 'no links') + '</p>' +
-      '<form data-patron-id="' + S.esc(p.id) + '" class="links-request-form">' +
-      '<div class="sb-field"><label for="links-platform-' + S.esc(p.id) + '">Platform</label>' +
-      '<select id="links-platform-' + S.esc(p.id) + '">' +
-      SOCIAL_PLATFORMS.map(function (pl) {
-        return '<option value="' + pl + '"' + (p.socialPlatform === pl ? ' selected' : '') + '>' + pl + '</option>';
-      }).join('') +
-      '</select></div>' +
-      '<div class="sb-field"><label for="links-url-' + S.esc(p.id) + '">Profile URL (https://…)</label>' +
-      '<input type="url" id="links-url-' + S.esc(p.id) + '" placeholder="https://" value="' + S.esc(p.socialUrl || '') + '"></div>' +
-      '<button type="submit" class="sb-btn sb-btn-primary sb-btn-sm">Submit for Review</button> ' +
-      '<button type="button" class="sb-btn sb-btn-ghost sb-btn-sm clear-links" data-patron-id="' + S.esc(p.id) + '">Request link removal</button>' +
-      '<p class="sb-form-message" role="alert"></p>' +
-      '</form>' +
-      '</div>'
-    );
-  }
-
   function renderStudio(me) {
     var wrap = document.getElementById('request-forms');
     var cards = [];
@@ -238,17 +214,11 @@
       cards.push(studioCardHtml(b));
     });
 
-    (me.resources.patrons || []).forEach(function (p) {
-      if (p.status !== 'active') return;
-      cards.push(patronCardHtml(p));
-    });
-
     wrap.innerHTML = cards.length
       ? cards.join('')
-      : '<div class="sb-state">No changeable resources right now. Creative swaps unlock once a booking is approved, live, or awaiting upload.</div>';
+      : '<div class="sb-state">No changeable sponsorship placements yet. Creative controls appear once a frame is awaiting upload, approved, live, or in review.</div>';
 
     Array.prototype.forEach.call(wrap.querySelectorAll('.sb-studio'), bindStudioCard);
-    bindPatronForms();
   }
 
   /** Re-fetch /me and re-render the studio after a publish/pause/save. */
@@ -476,42 +446,6 @@
     });
   }
 
-  /** Patron social-link forms — ported unchanged from the pre-studio page. */
-  function bindPatronForms() {
-    Array.prototype.forEach.call(document.querySelectorAll('.links-request-form'), function (form) {
-      var patronId = Number(form.getAttribute('data-patron-id'));
-      var msg = form.querySelector('.sb-form-message');
-
-      async function submitLinks(platform, url) {
-        msg.classList.remove('success');
-        msg.textContent = '';
-        try {
-          await S.api('/api/account/requests/', {
-            method: 'POST',
-            body: {
-              type: 'social_links',
-              target: patronId,
-              payload: { socialPlatform: platform, socialUrl: url },
-            },
-          });
-          msg.classList.add('success');
-          msg.textContent = 'Submitted. Links update once the team approves the change.';
-          loadRequests();
-        } catch (err) {
-          msg.textContent = err.message;
-        }
-      }
-
-      form.addEventListener('submit', function (e) {
-        e.preventDefault();
-        submitLinks(form.querySelector('select').value, form.querySelector('input[type="url"]').value.trim());
-      });
-      form.querySelector('.clear-links').addEventListener('click', function () {
-        submitLinks('', '');
-      });
-    });
-  }
-
   function renderRequests(items) {
     var wrap = document.getElementById('request-history');
     if (!items.length) {
@@ -546,23 +480,31 @@
   async function loadRequests() {
     try {
       var data = await S.api('/api/account/requests/');
-      renderRequests(data.items || []);
+      renderRequests((data.items || []).filter(function (item) { return item.type === 'image'; }));
     } catch (err) {
       document.getElementById('request-history').innerHTML =
         '<div class="sb-state error">' + S.esc(err.message) + '</div>';
     }
   }
 
+  async function mount(me) {
+    renderStudio(me);
+    await loadRequests();
+  }
+
   async function init() {
     var me = await S.requireAccount();
     if (!me) return;
     S.mountShell('brand', me.account.email, me);
-    renderStudio(me);
-    loadRequests();
+    await mount(me);
   }
 
-  init().catch(function (err) {
-    document.getElementById('request-forms').innerHTML =
-      '<div class="sb-state error">' + S.esc(err.message) + '</div>';
-  });
+  if (document.body.getAttribute('data-page') === 'sponsorship') {
+    window.AccountCreativeStudio = { mount: mount, refresh: refreshStudio };
+  } else {
+    init().catch(function (err) {
+      document.getElementById('request-forms').innerHTML =
+        '<div class="sb-state error">' + S.esc(err.message) + '</div>';
+    });
+  }
 })();

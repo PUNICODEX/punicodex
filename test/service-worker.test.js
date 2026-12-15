@@ -41,6 +41,11 @@ test('API and admin-portal requests are never intercepted', () => {
 
 test('every failure path resolves to a guaranteed Response', () => {
   assert.ok(sw.includes('function offlineDocumentResponse()'), 'offline fallback exists');
+  assert.ok(sw.includes('function offlineAssetResponse(request)'), 'asset offline fallback exists');
+  assert.ok(
+    !sw.includes("Promise.reject(new Error('offline'))"),
+    'asset failures never reject respondWith'
+  );
   assert.ok(sw.includes('new Response('), 'fallback constructs a real Response');
   assert.ok(
     sw.includes('.catch(() => offlineDocumentResponse())'),
@@ -55,7 +60,7 @@ test('every failure path resolves to a guaranteed Response', () => {
 test('cache revision is bumped so broken workers are flushed', () => {
   const m = sw.match(/punicodex-shell-v(\d+)/);
   assert.ok(m, 'shell cache name versioned');
-  assert.ok(Number(m[1]) >= 3, 'shell cache must be v3+ to evict the broken v2 worker caches');
+  assert.ok(Number(m[1]) >= 12, 'shell cache must flush the rejected-offline-response worker');
 });
 
 // Behavioral proof: drive the worker with mocked caches/fetch and assert that
@@ -112,6 +117,15 @@ test('behavior: API/admin fall through; document failure still yields a Response
   const res = await intercepted[0];
   assert.ok(res instanceof sandbox.Response, 'document failure still resolves a Response');
   assert.strictEqual(res.init.status, 503, 'offline page is a 503');
+
+  await dispatch('https://punicodex.com/js/store-configurator.js?v=1', {
+    destination: 'script',
+  });
+  assert.strictEqual(intercepted.length, 2, 'asset is intercepted');
+  const asset = await intercepted[1];
+  assert.ok(asset instanceof sandbox.Response, 'offline asset still resolves a Response');
+  assert.strictEqual(asset.init.status, 503);
+  assert.strictEqual(asset.init.headers['Cache-Control'], 'no-store');
 });
 
 (async () => {

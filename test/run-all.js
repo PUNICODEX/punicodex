@@ -275,6 +275,7 @@ const SUITES = [
     cmd: 'node --test test/admin-command-notifications.test.js',
   },
   { name: 'Patrons API Tests', cmd: 'node test/patrons-api.test.js', timeout: 60000 },
+  { name: 'Patronage Studio Tests', cmd: 'node test/patronage-studio.test.js', timeout: 60000 },
   { name: 'Stripe Webhook Tests', cmd: 'node test/stripe-webhook.test.js' },
   { name: 'Ad Analytics Tests', cmd: 'node test/ad-analytics.test.js' },
   {

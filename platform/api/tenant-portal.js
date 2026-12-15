@@ -525,6 +525,8 @@ async function getMe(account) {
         templeId: p.temple_id,
         displayName: p.display_name,
         title: p.title,
+        message: p.message || '',
+        amountCents: Number(p.amount_cents || 500),
         status: p.status,
         socialPlatform: p.social_platform,
         socialUrl: p.social_url,

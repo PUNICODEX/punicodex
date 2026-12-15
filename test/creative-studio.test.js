@@ -37,8 +37,8 @@ test('staged upload previews inside the frame (what you see is what runs)', () =
 test('studio styles exist and page versions bumped', () => {
   assert.match(sandboxCss, /\.sb-dropzone/);
   assert.match(sandboxCss, /\.sb-steps/);
-  assert.match(brandHtml, /brand\.js\?v=7/);
-  assert.match(brandHtml, /Creative Studio/);
+  assert.match(brandHtml, /brand\.js\?v=8/);
+  assert.match(brandHtml, /Sponsorship Creatives/);
 });
 
 test('bundle copy-save posts only the destination URL (never wipes team-managed copy)', () => {

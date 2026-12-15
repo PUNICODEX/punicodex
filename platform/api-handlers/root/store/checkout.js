@@ -22,20 +22,28 @@ const { createStoreOrder, attachStripeSession } = require('../../../api/store-or
 const { createStoreCheckoutSession } = require('../../../api/stripe');
 const { checkRateLimit } = require('../../../api/api-rate-limiter');
 const { getClientIp } = require('../../../api/client-ip');
+const { runMigration: migrateStoreOrdersPg } = require('../../../db/migrate-store-orders-pg');
 
-try {
-  migrateStoreOrders(getDb());
-  migrateCreatorMerch(getDb());
-} catch {
-  // Migration is retried on the next cold start; the request may still work
-  // if the tables already exist.
+let sqliteSchemaReady = false;
+let postgresSchemaPromise = null;
+
+async function ensureStoreCheckoutSchema() {
+  if (!sqliteSchemaReady) {
+    migrateStoreOrders(getDb());
+    migrateCreatorMerch(getDb());
+    sqliteSchemaReady = true;
+  }
+  if (!postgresSchemaPromise) {
+    postgresSchemaPromise = migrateStoreOrdersPg().catch((err) => {
+      postgresSchemaPromise = null;
+      throw Object.assign(new Error('Checkout is temporarily unavailable. Please try again.'), {
+        status: 503,
+        cause: err,
+      });
+    });
+  }
+  await postgresSchemaPromise;
 }
-// Durable Postgres schema (no-op without DATABASE_URL) — created on cold
-// start because init-operational-postgres.js is a destructive bootstrap that
-// nothing runs in production.
-require('../../../db/migrate-store-orders-pg')
-  .runMigration()
-  .catch((err) => console.error('[store/checkout] pg migration failed:', err.message));
 
 async function checkCheckoutRateLimit(req, res) {
   const key = `store-checkout:${getClientIp(req)}`;
@@ -60,6 +68,7 @@ module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   try {
+    await ensureStoreCheckoutSchema();
     if (!(await checkCheckoutRateLimit(req, res))) return;
     const { productId, variantLabel, quantity, email, artworkKey } = req.body || {};
 

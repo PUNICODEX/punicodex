@@ -13,7 +13,8 @@
  *                      CTR, 30d sparkline); a row opens the placement detail.
  *                      Hidden entirely when there are none.
  *   An account with nothing at all gets ONE elegant empty state instead of a
- *   wall of empty boxes. Patron spots are managed on the Bookings page.
+ *   wall of empty boxes. Patron plaques are managed in Patronage; sponsorship
+ *   frames, requests, and creatives are managed in Sponsorship.
  * Legacy one-time setup links arrive at /account/?token=… and are forwarded
  * to the login page, which owns the set-password flow.
  */
@@ -87,7 +88,7 @@
         '<p>' + slotList(awaiting) + (awaiting.length === 1 ? ' has' : ' have') +
         ' no creative yet — the placement can’t go live until you upload one.</p>' +
         '</div>' +
-        '<a class="sb-btn sb-btn-primary" href="/account/brand/">Upload creative</a>' +
+        '<a class="sb-btn sb-btn-primary" href="/account/sponsorship/?view=creatives">Upload creative</a>' +
         '</div>';
     }
     if (publishable.length) {

@@ -695,6 +695,7 @@ async function getCapabilities(accountOrId) {
   if (!scholar) {
     capabilities.add('store.purchase');
     capabilities.add('sponsorship.book');
+    capabilities.add('patron.subscribe');
   }
 
   if (tenant?.status === 'active') {

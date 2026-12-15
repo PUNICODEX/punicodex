@@ -8,7 +8,7 @@
   <meta name="description" content="Discover resonant flagship temples, compose a multi-temple sponsorship, tailor every creative, and follow each request through review.">
   <link rel="stylesheet" href="/assets/fonts/fonts.css?v=8c5b8a17eb">
   <link rel="stylesheet" href="/account/sandbox.css?v=8">
-  <link rel="stylesheet" href="/account/sponsorship/sponsorship.css?v=4">
+  <link rel="stylesheet" href="/account/sponsorship/sponsorship.css?v=5">
   <link rel="icon" type="image/svg+xml" href="/assets/brand/02-favicons/favicon.svg">
 </head>
 <body data-page="sponsorship">
@@ -35,6 +35,7 @@
       <button type="button" role="tab" class="active" id="tab-discover" data-view="discover" aria-selected="true" aria-controls="view-discover"><span class="sa-tab-index">01</span><span><strong>Discover</strong><small>Match &amp; compose</small></span></button>
       <button type="button" role="tab" id="tab-requests" data-view="requests" aria-selected="false" aria-controls="view-requests"><span class="sa-tab-index">02</span><span><strong>Requests</strong><small id="request-tab-count">0 in review</small></span></button>
       <button type="button" role="tab" id="tab-placements" data-view="placements" aria-selected="false" aria-controls="view-placements"><span class="sa-tab-index">03</span><span><strong>Placements</strong><small id="placement-tab-count">0 held</small></span></button>
+      <button type="button" role="tab" id="tab-creatives" data-view="creatives" aria-selected="false" aria-controls="view-creatives"><span class="sa-tab-index">04</span><span><strong>Creatives</strong><small>Upload, copy &amp; publishing</small></span></button>
     </nav>
 
     <div id="sa-message" class="sa-message" role="status" aria-live="polite" hidden></div>
@@ -120,9 +121,19 @@
       <div class="sa-section-title"><div><span class="sa-step">Your held frames</span><h2 id="placements-heading">Placements &amp; intelligent expansion</h2><p>Manage a live placement or use its pattern seats to find the next resonant temple.</p></div><button type="button" class="sa-primary sa-small" id="expand-campaign">Expand your constellation →</button></div>
       <div id="placements-list" class="sa-placement-grid"><div class="sb-state">Loading your placements…</div></div>
     </section>
+
+    <section id="view-creatives" class="sa-view sa-creatives-view" aria-labelledby="creatives-heading" hidden>
+      <div class="sa-section-title"><div><span class="sa-step">Sponsorship creative operations</span><h2 id="creatives-heading">Creatives, copy &amp; publishing</h2><p>Upload artwork, edit frame copy, follow editorial review, and publish or pause each approved placement.</p></div><a class="sa-secondary" href="/account/patronage/">Manage personal patronage →</a></div>
+      <div class="sa-creative-layout">
+        <section aria-labelledby="creative-placements-heading"><h3 class="sr-only" id="creative-placements-heading">Placement creative editors</h3><div class="sb-grid" id="request-forms"><div class="sb-state">Loading creative editors…</div></div></section>
+        <section class="sa-creative-history" aria-labelledby="history-heading"><div class="sa-creative-history-head"><h3 id="history-heading">Creative review history</h3><p>Image changes return to editorial review before they appear on a temple.</p></div><div id="request-history"><div class="sb-state">Loading review history…</div></div></section>
+      </div>
+    </section>
   </main>
   <footer class="sb-footer"><p>© 2026 PuniCodex · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/contact/">Contact</a></p></footer>
-  <script src="/account/sandbox.js?v=8"></script>
-  <script src="/account/sponsorship/sponsorship.js?v=4"></script>
+  <script src="/account/sandbox.js?v=9"></script>
+  <script src="/js/creative-normalize.js?v=1"></script>
+  <script src="/account/brand/brand.js?v=8"></script>
+  <script src="/account/sponsorship/sponsorship.js?v=5"></script>
 </body>
 </html>

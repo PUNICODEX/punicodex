@@ -339,6 +339,8 @@ const REAL_ENDPOINTS = [
   '/api/account/institution/members/',
   '/api/account/sponsorship/matches/',
   '/api/account/sponsorship/suggestions/',
+  '/api/account/patronage/matches/',
+  '/api/account/patronage/plans/',
   '/api/account/sponsorship/requests/',
   '/api/account/education/overview/',
   '/api/v1/scholars/institution/invitations/',
@@ -407,6 +409,11 @@ const PAGES = [
     html: 'sponsorship/index.html',
     js: 'sponsorship/sponsorship.js',
     hooks: ['id="match-form"', 'id="request-form"', 'id="requests-list"', 'id="placements-list"'],
+  },
+  {
+    html: 'patronage/index.html',
+    js: 'patronage/patronage.js',
+    hooks: ['id="pa-match-form"', 'id="pa-plan-form"', 'id="pa-plan-list"', 'id="pa-plaque-list"'],
   },
   {
     html: 'education/index.html',

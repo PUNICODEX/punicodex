@@ -277,20 +277,13 @@
     var bar = document.getElementById('sandbox-topbar');
     if (!bar) return;
     var capabilities = (me && me.capabilities) || [];
-    var account = (me && me.account) || {};
-    var canManageSponsorship =
-      capabilities.indexOf('sponsorship.manage') !== -1 || Boolean(account.isSponsor);
-    var canManagePatronage =
-      capabilities.indexOf('patron.manage') !== -1 || Boolean(account.isPatron);
+    var activeSection = active === 'bookings' || active === 'brand' ? 'sponsorship' : active;
     var links = [
       ['overview', '/account/', 'Overview'],
       ['sponsorship', '/account/sponsorship/', 'Sponsorship'],
+      ['patronage', '/account/patronage/', 'Patronage'],
       ['orders', '/account/orders/', 'Orders'],
     ];
-    if (canManageSponsorship || canManagePatronage) {
-      links.push(['bookings', '/account/bookings/', 'Placements']);
-      links.push(['brand', '/account/brand/', 'Creative Studio']);
-    }
     links.push(['initiation', '/account/initiation/', 'Initiation']);
     if (me.identity && me.identity.scholars && me.identity.scholars.length) {
       links.push(['education', '/account/education/', 'Education']);
@@ -306,7 +299,7 @@
       '<nav class="sb-nav">' +
       links
         .map(function (l) {
-          return '<a href="' + l[1] + '"' + (l[0] === active ? ' class="active" aria-current="page"' : '') + '>' + l[2] + '</a>';
+          return '<a href="' + l[1] + '"' + (l[0] === activeSection ? ' class="active" aria-current="page"' : '') + '>' + l[2] + '</a>';
         })
         .join('') +
       '</nav>' +

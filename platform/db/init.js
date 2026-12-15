@@ -200,6 +200,15 @@ try {
   process.exit(1);
 }
 
+// Run multi-temple patronage plan migration after patron tables exist
+try {
+  const { execSync } = require('node:child_process');
+  execSync(`node "${path.join(__dirname, 'migrate-patronage-studio.js')}"`, { stdio: 'inherit' });
+} catch (err) {
+  console.error('Patronage studio migration failed:', err.message);
+  process.exit(1);
+}
+
 // Run admin users migration after DB is initialized
 try {
   const { execSync } = require('node:child_process');

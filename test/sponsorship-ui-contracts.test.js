@@ -31,6 +31,8 @@ const flagshipCss = read('templates/flagship/flagship.css');
 const sponsorshipHtml = read('account/sponsorship/index.html');
 const sponsorshipJs = read('account/sponsorship/sponsorship.js');
 const sponsorshipCss = read('account/sponsorship/sponsorship.css');
+const patronageHtml = read('account/patronage/index.html');
+const patronageJs = read('account/patronage/patronage.js');
 const sandboxJs = read('account/sandbox.js');
 const indexJs = read('account/index.js');
 const brandJs = read('account/brand/brand.js');
@@ -51,6 +53,7 @@ const ACCOUNT_PAGES = [
   'account/institution/index.html',
   'account/initiation/index.html',
   'account/sponsorship/index.html',
+  'account/patronage/index.html',
   'account/education/index.html',
 ];
 
@@ -149,16 +152,16 @@ test('every account page pins the same sandbox.css version (currently v=8)', () 
   }
 });
 
-test('every account page pins the same sandbox.js version (currently v=8)', () => {
+test('every account page pins the same sandbox.js version (currently v=9)', () => {
   for (const page of ACCOUNT_PAGES) {
     const versions = versionsOf(page, 'sandbox.js');
-    assert.deepStrictEqual(versions, ['8'], `${page} sandbox.js pin drifted`);
+    assert.deepStrictEqual(versions, ['9'], `${page} sandbox.js pin drifted`);
   }
 });
 
 test('changed page scripts carry their bumped pins', () => {
-  assert.match(read('account/index.html'), /\/account\/index\.js\?v=8/);
-  assert.match(read('account/brand/index.html'), /\/account\/brand\/brand\.js\?v=7/);
+  assert.match(read('account/index.html'), /\/account\/index\.js\?v=9/);
+  assert.match(read('account/brand/index.html'), /\/account\/brand\/brand\.js\?v=8/);
 });
 
 // ── Friendly errors, loading & empty states ──────────────────
@@ -186,7 +189,7 @@ test('empty accounts get the shared elegant state on Overview and Bookings', () 
   assert.match(sandboxJs, /function emptyHero\(/);
   assert.match(indexJs, /S\.emptyHero\(\)/);
   assert.match(bookingsJs, /S\.emptyHero\(\)/);
-  assert.match(brandJs, /No changeable resources right now/);
+  assert.match(brandJs, /No changeable sponsorship placements yet/);
 });
 
 // ── Admin Creative Review tab ────────────────────────────────
@@ -240,8 +243,8 @@ test('the Command page creative-review queue row binds the count and links the t
 // ── Enterprise Sponsorship Atelier ───────────────────────────
 
 test('the Atelier pins its upgraded CSS and JS assets', () => {
-  assert.match(sponsorshipHtml, /sponsorship\.css\?v=4/);
-  assert.match(sponsorshipHtml, /sponsorship\.js\?v=4/);
+  assert.match(sponsorshipHtml, /sponsorship\.css\?v=5/);
+  assert.match(sponsorshipHtml, /sponsorship\.js\?v=5/);
 });
 
 test('trade, offering, and value inputs are accessible comboboxes with listboxes', () => {
@@ -279,6 +282,28 @@ test('existing placements can anchor expansion and every selected frame keeps it
   assert.match(sponsorshipJs, /data-clear-file/);
   assert.match(sponsorshipJs, /data-file-for/);
   assert.match(sponsorshipJs, /data-heading-for/);
+});
+
+test('account chrome separates commercial sponsorship from personal patronage', () => {
+  assert.match(sandboxJs, /\['patronage', '\/account\/patronage\/', 'Patronage'\]/);
+  assert.ok(!sandboxJs.includes("links.push(['bookings'"));
+  assert.ok(!sandboxJs.includes("links.push(['brand'"));
+  assert.match(sponsorshipHtml, /data-view="creatives"/);
+  assert.match(sponsorshipHtml, /id="request-forms"/);
+  assert.match(sponsorshipHtml, /account\/brand\/brand\.js\?v=8/);
+  assert.match(sponsorshipJs, /AccountCreativeStudio\.mount/);
+});
+
+test('personal patronage supports durable multi-temple plans and independent plaque management', () => {
+  assert.match(patronageHtml, /id="pa-discover"/);
+  assert.match(patronageHtml, /id="pa-plans"/);
+  assert.match(patronageHtml, /id="pa-plaques"/);
+  assert.match(patronageHtml, /role="combobox"/);
+  assert.match(patronageJs, /templeIds:/);
+  assert.match(patronageJs, /patronage\/plans/);
+  assert.match(patronageJs, /checkoutModel|sequential|Stripe/);
+  assert.match(patronageJs, /data-pa-cancel-patron/);
+  assert.match(patronageJs, /social_links/);
 });
 
 test('the booking-modal Atelier CTA uses the high-contrast focusable treatment', () => {

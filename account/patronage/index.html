@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Patronage — PuniCodex Account</title>
+  <meta name="description" content="Discover temples that share your values, compose a multi-temple patronage plan, and manage every personal plaque.">
+  <link rel="stylesheet" href="/assets/fonts/fonts.css?v=8c5b8a17eb">
+  <link rel="stylesheet" href="/account/sandbox.css?v=8">
+  <link rel="stylesheet" href="/account/patronage/patronage.css?v=1">
+  <link rel="icon" type="image/svg+xml" href="/assets/brand/02-favicons/favicon.svg">
+</head>
+<body data-page="patronage">
+  <header class="sb-topbar" id="sandbox-topbar"></header>
+  <main class="pa-main">
+    <section class="pa-hero" aria-labelledby="pa-title">
+      <div><span class="pa-kicker">Personal patronage · Twenty plaques per temple</span><h1 id="pa-title">Stand behind the names<br>you want to endure.</h1><p>Find the temples that speak to your own values, compose a constellation of personal plaques, and manage each monthly patronage independently.</p></div>
+      <aside class="pa-principle"><span aria-hidden="true">✦</span><div><strong>One name. Many temples.</strong><p>$5 per temple each month. Twenty permanent plaque positions on every wall. Cancel any individual patronage at any time.</p></div></aside>
+    </section>
+
+    <nav class="pa-tabs" role="tablist" aria-label="Patronage workspace">
+      <button type="button" role="tab" class="active" data-pa-view="discover" aria-selected="true" aria-controls="pa-discover"><strong>Discover</strong><span>Match &amp; select</span></button>
+      <button type="button" role="tab" data-pa-view="plans" aria-selected="false" aria-controls="pa-plans"><strong>Plans</strong><span id="pa-plan-count">0 checkout plans</span></button>
+      <button type="button" role="tab" data-pa-view="plaques" aria-selected="false" aria-controls="pa-plaques"><strong>Your Plaques</strong><span id="pa-plaque-count">0 active</span></button>
+    </nav>
+    <div class="pa-message" id="pa-message" role="status" aria-live="polite" hidden></div>
+
+    <section id="pa-discover" class="pa-view">
+      <div class="pa-discovery-grid">
+        <section class="pa-discovery-main" aria-labelledby="pa-discover-heading">
+          <div class="pa-section-heading"><div><span class="pa-step">01 / Personal resonance</span><h2 id="pa-discover-heading">Begin with what matters to you.</h2></div><p>No company profile required. Your interests and values are matched with temple meanings, mythology, and canonical domains.</p></div>
+          <form id="pa-match-form" class="pa-match-form">
+            <div class="pa-token-field"><label for="pa-interests">Values &amp; interests <span>choose up to eight</span></label><div class="pa-token-box"><div class="pa-tokens" id="pa-tokens"></div><input id="pa-interests" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pa-suggestions" autocomplete="off" placeholder="Wisdom, craft, night, protection…"></div><div class="pa-suggestions" id="pa-suggestions" role="listbox" hidden></div></div>
+            <div class="pa-field"><label for="pa-brief">A little more context <span>optional</span></label><input id="pa-brief" maxlength="500" placeholder="What kind of story or idea do you want to support?"></div>
+            <button class="pa-primary" id="pa-match-submit" type="submit">Find resonant temples <span>→</span></button>
+          </form>
+          <div class="pa-results-toolbar"><div><strong id="pa-results-count">Loading temples…</strong><span>$5/month per selected temple</span></div><div><input id="pa-filter" placeholder="Filter by name or tradition" aria-label="Filter temples"><select id="pa-pantheon" aria-label="Filter by tradition"><option value="">All traditions</option></select></div></div>
+          <div class="pa-results" id="pa-results" aria-live="polite"><div class="sb-state">Reading the temple constellation…</div></div>
+        </section>
+
+        <aside class="pa-composer" aria-labelledby="pa-composer-heading">
+          <div class="pa-composer-head"><div><span class="pa-step">02 / Your constellation</span><h2 id="pa-composer-heading">Compose your patronage</h2></div><span id="pa-selection-count">0 / 12</span></div>
+          <div class="pa-selected" id="pa-selected"><div class="pa-empty">Select temples from the results. Your inscription and checkout plan will appear here.</div></div>
+          <form id="pa-plan-form" hidden>
+            <div class="pa-inscription"><h3>Your inscription</h3><p>The same name and dedication will appear on every plaque in this plan.</p><div class="pa-field"><label for="pa-display-name">Display name</label><input id="pa-display-name" maxlength="48" required placeholder="Your name or alias"></div><div class="pa-field"><label for="pa-title-input">Title <span>optional</span></label><input id="pa-title-input" maxlength="48" placeholder="e.g. Keeper of the Night"></div><div class="pa-field"><label for="pa-dedication">Dedication <span>optional</span></label><textarea id="pa-dedication" maxlength="120" rows="3" placeholder="A short line engraved beneath your name"></textarea></div><div class="pa-social-row"><div class="pa-field"><label for="pa-social-platform">Link <span>optional</span></label><select id="pa-social-platform"><option value="">No public link</option><option value="website">Website</option><option value="x">X</option><option value="instagram">Instagram</option><option value="linkedin">LinkedIn</option><option value="github">GitHub</option><option value="youtube">YouTube</option><option value="tiktok">TikTok</option></select></div><div class="pa-field"><label for="pa-social-url">Profile URL</label><input id="pa-social-url" type="url" maxlength="500" placeholder="https://…"></div></div></div>
+            <div class="pa-total"><span id="pa-total-label">0 temples</span><strong id="pa-total-price">$0 / month</strong></div>
+            <button class="pa-primary" id="pa-plan-submit" type="submit">Create patronage plan <span>→</span></button>
+            <p class="pa-checkout-note">One secure Stripe checkout per temple, completed in sequence. This keeps every subscription independently cancellable. Your plan is saved if you leave.</p>
+          </form>
+        </aside>
+      </div>
+    </section>
+
+    <section id="pa-plans" class="pa-view" hidden aria-labelledby="pa-plans-heading">
+      <div class="pa-view-heading"><div><span class="pa-step">Resumable checkout</span><h2 id="pa-plans-heading">Your patronage plans</h2><p>Return at any time. Completed plaques stay active; unfinished temples keep their place in the queue.</p></div><button class="pa-secondary" id="pa-refresh" type="button">Refresh status</button></div>
+      <div class="pa-plan-list" id="pa-plan-list"><div class="sb-state">Loading plans…</div></div>
+    </section>
+
+    <section id="pa-plaques" class="pa-view" hidden aria-labelledby="pa-plaques-heading">
+      <div class="pa-view-heading"><div><span class="pa-step">Personal patron wall</span><h2 id="pa-plaques-heading">Your active plaques</h2><p>Manage public links, open the temple wall, discover kindred temples, or cancel an individual subscription.</p></div></div>
+      <div class="pa-plaque-grid" id="pa-plaque-list"><div class="sb-state">Loading your plaques…</div></div>
+    </section>
+  </main>
+  <footer class="sb-footer"><p>© 2026 PuniCodex · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/contact/">Contact</a></p></footer>
+  <script src="/account/sandbox.js?v=9"></script>
+  <script src="/account/patronage/patronage.js?v=1"></script>
+</body>
+</html>

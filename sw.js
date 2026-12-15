@@ -1,7 +1,7 @@
 /**
  * PUNICODEX — Service Worker
  * Lightweight: precache shell pages, stale-while-revalidate for assets.
- * Cache-bust revision: v10-2026-11-10 (footer polish: no redundant All-of links, 3-up mobile hub grid)
+ * Cache-bust revision: v12-2026-12-15 (guaranteed offline asset responses)
  *
  * Hard rules (learned from production failures):
  * - NEVER intercept /api/ or /admin-portal/ requests. Admin tooling and
@@ -13,8 +13,8 @@
  *   and breaks the page's own fetch handling.
  */
 
-const SHELL_CACHE = 'punicodex-shell-v11';
-const ASSET_CACHE = 'punicodex-assets-v11';
+const SHELL_CACHE = 'punicodex-shell-v12';
+const ASSET_CACHE = 'punicodex-assets-v12';
 
 // Precache critical shell HTML pages only.
 // Versioned JS/CSS are fetched on demand and will update when their query
@@ -24,7 +24,6 @@ const SHELL_URLS = [
   '/pantheon/',
   '/type/',
   '/lexicon/',
-  '/tiers/',
   '/realms/',
   '/about/',
   '/contact/',
@@ -60,6 +59,26 @@ function offlineDocumentResponse() {
       '<p>PuniCodex could not reach the network. Check your connection and reload.</p></div></body></html>',
     { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
   );
+}
+
+function offlineAssetResponse(request) {
+  const contentTypes = {
+    style: 'text/css; charset=utf-8',
+    script: 'text/javascript; charset=utf-8',
+    font: 'application/octet-stream',
+    image: 'image/svg+xml; charset=utf-8',
+  };
+  const body =
+    request.destination === 'image'
+      ? '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"></svg>'
+      : '';
+  return new Response(body, {
+    status: 503,
+    headers: {
+      'Content-Type': contentTypes[request.destination] || 'text/plain; charset=utf-8',
+      'Cache-Control': 'no-store',
+    },
+  });
 }
 
 self.addEventListener('fetch', (event) => {
@@ -116,7 +135,7 @@ self.addEventListener('fetch', (event) => {
           }
           return networkResponse;
         })
-        .catch(() => cached || Promise.reject(new Error('offline')));
+        .catch(() => cached || offlineAssetResponse(request));
 
       return cached || fetchPromise;
     })

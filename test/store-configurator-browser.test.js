@@ -481,6 +481,59 @@ test('art directory: Creatives merge into All Art without leaking into the Creat
   await page.close();
 });
 
+test('product breadcrumbs clear the fixed temple chrome on desktop and mobile', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(`${base}/store/merch/aer/cap/`, { waitUntil: 'domcontentloaded' });
+  await dismissConsent(page);
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    );
+    const geometry = await page.evaluate(() => {
+      const crumbs = document.querySelector('.crumbs').getBoundingClientRect();
+      const chromeBottom = Math.max(
+        ...[...document.querySelectorAll('.global-strip, .main-nav')].map(
+          (node) => node.getBoundingClientRect().bottom
+        )
+      );
+      return {
+        crumbTop: crumbs.top,
+        chromeBottom,
+        documentWidth: document.documentElement.scrollWidth,
+        viewportWidth: innerWidth,
+      };
+    });
+    assert.ok(
+      geometry.crumbTop >= geometry.chromeBottom + 8,
+      `${width}px breadcrumb ${geometry.crumbTop} must clear chrome ${geometry.chromeBottom}`
+    );
+    assert.ok(geometry.documentWidth <= width + 1, `${width}px product page overflows`);
+  }
+  await page.close();
+});
+
+test('checkout failures preserve the product selection and expose an accessible error', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await page.route('**/api/store/checkout/', async (route) => {
+    await route.fulfill({
+      status: 503,
+      contentType: 'application/json',
+      body: JSON.stringify({ error: 'Checkout is temporarily unavailable. Please try again.' }),
+    });
+  });
+  await page.goto(`${base}/store/merch/aer/cap/`, { waitUntil: 'domcontentloaded' });
+  await dismissConsent(page);
+  await page.locator('#buy').click();
+  await page.locator('#buy-error').waitFor({ state: 'visible' });
+  assert.strictEqual(await page.locator('#buy').isEnabled(), true);
+  assert.match(await page.locator('#buy').innerText(), /^Buy — printed for you$/i);
+  assert.match(await page.locator('#buy-error').innerText(), /temporarily unavailable/);
+  assert.match(await page.locator('#buy-error').innerText(), /no payment has been taken/);
+  assert.ok(page.url().includes('/store/merch/aer/cap/'));
+  await page.close();
+});
+
 test('temple art room: pills, deep links, canonical swap, and global temple chrome work in a browser', async () => {
   const page = await browser.newPage({ viewport: { width: 1366, height: 900 } });
   await page.goto(`${base}/sites/athena/art/`, { waitUntil: 'domcontentloaded' });

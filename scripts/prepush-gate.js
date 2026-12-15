@@ -220,7 +220,7 @@ const RULES = [
   },
   {
     pattern:
-      /^platform\/api\/sponsorship-studio\.js$|^platform\/db\/(migrate-sponsorship-studio|seed-founder-sponsorships|founder-sponsorships)\.js$|^platform\/api-handlers\/admin\/portal\/sponsorship-requests\/|^account\/sponsorship\/|^assets\/founder-sponsorships\/|^scripts\/bake-founder-creatives\.js$|^test\/(sponsorship-studio|founder-sponsorships)\.test\.js$/,
+      /^platform\/api\/(sponsorship-studio|sponsorship-intelligence)\.js$|^platform\/db\/(migrate-sponsorship-studio|seed-founder-sponsorships|founder-sponsorships)\.js$|^platform\/api-handlers\/admin\/portal\/sponsorship-requests\/|^account\/sponsorship\/|^assets\/founder-sponsorships\/|^scripts\/bake-founder-creatives\.js$|^test\/(sponsorship-studio|founder-sponsorships)\.test\.js$/,
     suites: [
       'Sponsorship Studio E2E',
       'Founder Sponsorship Seed Tests',
@@ -228,6 +228,11 @@ const RULES = [
       'Admin Route Authority Tests',
       'Identity Browser Tests',
     ],
+  },
+  {
+    pattern:
+      /^platform\/api\/patronage-studio\.js$|^platform\/db\/migrate-patronage-studio\.js$|^account\/patronage\/|^test\/patronage-studio\.test\.js$/,
+    suites: ['Patronage Studio Tests', 'Patrons API Tests', 'Identity Browser Tests'],
   },
   {
     pattern: /^platform\/db\/(?!owned-domains)/,

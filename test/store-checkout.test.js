@@ -47,6 +47,26 @@ migrateScholarsCreatives(getDb());
 migrateCreatorMerch(getDb());
 migrateStoreOrders(getDb());
 
+let signalMigrationStarted;
+let finishMigration;
+const migrationStarted = new Promise((resolve) => {
+  signalMigrationStarted = resolve;
+});
+const storeOrdersPgPath = require.resolve('../platform/db/migrate-store-orders-pg');
+require.cache[storeOrdersPgPath] = {
+  id: storeOrdersPgPath,
+  filename: storeOrdersPgPath,
+  loaded: true,
+  exports: {
+    runMigration: async () => {
+      signalMigrationStarted();
+      await new Promise((resolve) => {
+        finishMigration = resolve;
+      });
+    },
+  },
+};
+
 const checkoutHandler = require('../platform/api-handlers/root/store/checkout');
 const PRODUCT_CATALOG = require('../store/products.json');
 
@@ -106,6 +126,19 @@ test('GET is refused with 405', async () => {
   const res = createMockRes();
   await checkoutHandler(req({ method: 'GET' }), res);
   assert.strictEqual(res.statusCode, 405);
+});
+
+test('checkout waits for the durable schema before touching the order', async () => {
+  const res = createMockRes();
+  const pending = checkoutHandler(
+    req({ headers: { 'x-forwarded-for': '203.0.113.8' }, body: { productId: 'ghost-product' } }),
+    res
+  );
+  await migrationStarted;
+  assert.strictEqual(res.body, undefined, 'order resolution ran before schema readiness');
+  finishMigration();
+  await pending;
+  assert.strictEqual(res.statusCode, 404);
 });
 
 test('unknown product is a 404, unsynced product a 409', async () => {

@@ -2,6 +2,7 @@ const { updateClaimStripeSession, markClaimPaid } = require('./claims');
 const { extendBooking } = require('./bookings');
 const {
   createPatronCheckoutRecord,
+  getPatronById,
   markPatronPaid,
   cancelPatronBySubscriptionId,
 } = require('./patron-service');
@@ -176,19 +177,49 @@ async function createPatronCheckoutSession({
   socialPlatform,
   socialUrl,
   siteName = 'PUNICODEX',
+  patronId = null,
+  planId = null,
 }) {
-  const patron = await createPatronCheckoutRecord({
-    templeId,
-    email,
-    displayName,
-    title,
-    message,
-    amountCents,
-    socialPlatform,
-    socialUrl,
-  });
+  let patron;
+  if (patronId) {
+    const existing = await getPatronById(patronId);
+    if (existing?.status !== 'pending_payment') {
+      throw Object.assign(new Error('This patron checkout is no longer awaiting payment.'), {
+        status: 409,
+      });
+    }
+    patron = {
+      id: existing.id,
+      templeId: existing.temple_id,
+      email: existing.email,
+      displayName: existing.display_name,
+      title: existing.title,
+      message: existing.message,
+      amountCents: existing.amount_cents,
+      socialPlatform: existing.social_platform,
+      socialUrl: existing.social_url,
+    };
+  } else {
+    patron = await createPatronCheckoutRecord({
+      templeId,
+      email,
+      displayName,
+      title,
+      message,
+      amountCents,
+      socialPlatform,
+      socialUrl,
+    });
+  }
 
   const amount = patron.amountCents;
+  const base = process.env.PLATFORM_URL || 'http://localhost:3456';
+  const successUrl = planId
+    ? `${base}/account/patronage/?plan=${encodeURIComponent(planId)}&patron=success&session_id={CHECKOUT_SESSION_ID}`
+    : `${base}/sites/${patron.templeId}/?patron=success&session_id={CHECKOUT_SESSION_ID}`;
+  const cancelUrl = planId
+    ? `${base}/account/patronage/?plan=${encodeURIComponent(planId)}&patron=canceled`
+    : `${base}/sites/${patron.templeId}/?patron=canceled`;
   const session = await getStripe().checkout.sessions.create({
     payment_method_types: ['card'],
     line_items: [
@@ -206,18 +237,20 @@ async function createPatronCheckoutSession({
       },
     ],
     mode: 'subscription',
-    success_url: `${process.env.PLATFORM_URL || 'http://localhost:3456'}/sites/${templeId}/?patron=success&session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${process.env.PLATFORM_URL || 'http://localhost:3456'}/sites/${templeId}/?patron=canceled`,
+    success_url: successUrl,
+    cancel_url: cancelUrl,
     customer_email: patron.email,
     metadata: {
       type: 'patron',
       patron_id: String(patron.id),
       temple_id: String(patron.templeId),
+      ...(planId ? { patronage_plan_id: String(planId) } : {}),
     },
     subscription_data: {
       metadata: {
         patron_id: String(patron.id),
         temple_id: String(patron.templeId),
+        ...(planId ? { patronage_plan_id: String(planId) } : {}),
       },
     },
   });

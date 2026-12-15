@@ -13,6 +13,7 @@
     engine: null,
     matchSequence: 0,
     liveMatchTimer: null,
+    creativeMounted: false,
     tokens: { trade: [], offering: [], value: [] },
     combobox: {},
   };
@@ -43,6 +44,13 @@
       button.setAttribute('aria-selected', active ? 'true' : 'false');
     });
     if (name === 'requests') loadRequests().catch(function (err) { message(err.message, 'error'); });
+    if (name === 'creatives' && !state.creativeMounted && window.AccountCreativeStudio) {
+      state.creativeMounted = true;
+      window.AccountCreativeStudio.mount(state.me).catch(function (err) {
+        state.creativeMounted = false;
+        el('request-forms').innerHTML = '<div class="sb-state error">' + S.esc(err.message) + '</div>';
+      });
+    }
   }
   function tokenLabels(kind, includeDraft) {
     var labels = state.tokens[kind].map(function (token) { return token.label; });
@@ -406,8 +414,11 @@
     el('expand-campaign').hidden = bookings.length === 0;
     el('placements-list').innerHTML = bookings.length ? bookings.map(function (booking) {
       return '<article class="sa-placement-card">' + S.statusBadge(booking.status) + '<h3>' + S.esc(booking.siteSlug) + '</h3><p>' + S.esc(booking.slotName) + ' · ' + S.esc(booking.companyName || 'Your placement') + '</p>' +
-        '<div class="sa-placement-actions"><a href="/account/brand/">Creative Studio</a>' + (booking.dashboardToken ? '<a href="/' + S.esc(booking.siteSlug) + '/dashboard/?token=' + encodeURIComponent(booking.dashboardToken) + '">Analytics</a>' : '') + '<a href="/' + S.esc(booking.siteSlug) + '/">View temple</a>' + '<button type="button" class="sa-placement-expand" data-placement-expand="' + S.esc(booking.siteSlug) + '">Find temples with shared pattern energy →</button></div></article>';
+        '<div class="sa-placement-actions"><button type="button" data-open-creatives="' + S.esc(booking.id) + '">Manage creative</button>' + (booking.dashboardToken ? '<a href="/' + S.esc(booking.siteSlug) + '/dashboard/?token=' + encodeURIComponent(booking.dashboardToken) + '">Analytics</a>' : '') + '<a href="/' + S.esc(booking.siteSlug) + '/">View temple</a>' + '<button type="button" class="sa-placement-expand" data-placement-expand="' + S.esc(booking.siteSlug) + '">Find temples with shared pattern energy →</button></div></article>';
     }).join('') : '<div class="sa-empty">Your approved and in-progress placements will gather here. Start with Discover to find the right temples.</div>';
+    document.querySelectorAll('[data-open-creatives]').forEach(function (button) {
+      button.addEventListener('click', function () { switchView('creatives'); });
+    });
     document.querySelectorAll('[data-placement-expand]').forEach(function (button) {
       button.addEventListener('click', function () { expandFromTemple(button.getAttribute('data-placement-expand')); });
     });
@@ -605,7 +616,12 @@
         if (!event.target.closest('[data-token-field="' + kind + '"]')) closeSuggestions(kind);
       });
     });
-    if (first && (el('business-name').value || el('website-url').value)) await findMatches();
+    var requestedView = new URLSearchParams(window.location.search).get('view');
+    if (['requests', 'placements', 'creatives'].includes(requestedView)) {
+      switchView(requestedView);
+    } else if (first && (el('business-name').value || el('website-url').value)) {
+      await findMatches();
+    }
   }
 
   init().catch(function (err) { message(err.message, 'error'); });
