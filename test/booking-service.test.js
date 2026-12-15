@@ -845,9 +845,9 @@ test('createBookingRequest: fixed_off prices off the yearly base, not the monthl
 });
 
 test('createBookingRequest: a 100% code is complimentary — no Stripe, booking approved', async () => {
-  const slotId = getSlotId(__filename, 'hermes', 4);
+  const slotId = getSlotId(__filename, 'hades', 4);
   await discountService.createCode(
-    { code: 'HERMES-FOUNDING', kind: 'percent_off', percent: 100, appliesTo: 'hermes' },
+    { code: 'HADES-FOUNDING', kind: 'percent_off', percent: 100, appliesTo: 'hades' },
     null
   );
   const token = await makeVerifiedEmail('founding@example.com');
@@ -859,7 +859,7 @@ test('createBookingRequest: a 100% code is complimentary — no Stripe, booking 
     leaseMonths: 12,
     trialMonths: 0,
     verificationToken: token,
-    discountCode: 'HERMES-FOUNDING',
+    discountCode: 'HADES-FOUNDING',
   });
   assert.strictEqual(result.complimentary, true);
   assert.strictEqual(result.totalCents, 0);
