@@ -27,6 +27,10 @@ function read(rel) {
 
 const flagshipJs = read('templates/flagship/flagship.js');
 const flagshipHtml = read('templates/flagship/index.html');
+const flagshipCss = read('templates/flagship/flagship.css');
+const sponsorshipHtml = read('account/sponsorship/index.html');
+const sponsorshipJs = read('account/sponsorship/sponsorship.js');
+const sponsorshipCss = read('account/sponsorship/sponsorship.css');
 const sandboxJs = read('account/sandbox.js');
 const indexJs = read('account/index.js');
 const brandJs = read('account/brand/brand.js');
@@ -231,6 +235,60 @@ test('the zoom overlay is Esc-dismissable (Portal.openModal binds Escape)', () =
 test('the Command page creative-review queue row binds the count and links the tab', () => {
   assert.match(commandHtml, /count: d\.pendingCreativeApprovals/);
   assert.match(commandHtml, /href: 'leasing\/\?tab=creative-review'/);
+});
+
+// ── Enterprise Sponsorship Atelier ───────────────────────────
+
+test('the Atelier pins its upgraded CSS and JS assets', () => {
+  assert.match(sponsorshipHtml, /sponsorship\.css\?v=4/);
+  assert.match(sponsorshipHtml, /sponsorship\.js\?v=4/);
+});
+
+test('trade, offering, and value inputs are accessible comboboxes with listboxes', () => {
+  for (const [input, list] of [
+    ['industry', 'trade-suggestions'],
+    ['offerings', 'offering-suggestions'],
+    ['values', 'value-suggestions'],
+  ]) {
+    assert.match(
+      sponsorshipHtml,
+      new RegExp(`id="${input}"[^>]*role="combobox"[^>]*aria-controls="${list}"`)
+    );
+    assert.match(sponsorshipHtml, new RegExp(`id="${list}" role="listbox"`));
+  }
+  assert.match(sponsorshipJs, /event\.key === 'ArrowDown'/);
+  assert.match(sponsorshipJs, /aria-activedescendant/);
+  assert.match(sponsorshipJs, /event\.key === 'Escape'/);
+});
+
+test('the intelligence feed is live, explainable, and protected from stale responses', () => {
+  assert.match(sponsorshipJs, /sponsorship\/suggestions/);
+  assert.match(sponsorshipJs, /matchSequence/);
+  assert.match(sponsorshipJs, /scheduleLiveMatch/);
+  assert.match(sponsorshipJs, /function evidenceMarkup/);
+  assert.match(sponsorshipJs, /fitScore/);
+  assert.match(sponsorshipJs, /patternSeats/);
+  assert.match(sponsorshipCss, /prefers-reduced-motion/);
+});
+
+test('existing placements can anchor expansion and every selected frame keeps its own creative', () => {
+  assert.match(sponsorshipJs, /data-placement-expand/);
+  assert.match(sponsorshipJs, /data-expand-temple/);
+  assert.match(sponsorshipJs, /function expandFromTemple/);
+  assert.match(sponsorshipJs, /relatedTo/);
+  assert.match(sponsorshipJs, /data-clear-file/);
+  assert.match(sponsorshipJs, /data-file-for/);
+  assert.match(sponsorshipJs, /data-heading-for/);
+});
+
+test('the booking-modal Atelier CTA uses the high-contrast focusable treatment', () => {
+  assert.match(flagshipHtml, /class="booking-atelier-link"/);
+  assert.match(flagshipCss, /\.booking-atelier-note\s*\{[^}]*color: #d7dce5/);
+  assert.match(
+    flagshipCss,
+    /\.booking-atelier-link\s*\{[^}]*background: #f0d878[^}]*color: #171208/
+  );
+  assert.match(flagshipCss, /\.booking-atelier-link:focus-visible/);
 });
 
 async function run() {

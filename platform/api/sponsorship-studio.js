@@ -1,7 +1,7 @@
 const crypto = require('node:crypto');
 const operational = require('../db/operational');
 const migration = require('../db/migrate-sponsorship-studio');
-const sponsorBrain = require('./sponsor-brain');
+const intelligence = require('./sponsorship-intelligence');
 const { ARCHETYPES } = require('../../js/archetypes-v2.js');
 const { LEXICON } = require('../../type/js/lexicon.js');
 
@@ -184,25 +184,31 @@ async function matchTemples(account, input = {}) {
   const domain = cleanText(input.domain || input.websiteUrl, 200);
   const brief = cleanText(input.brief, 1200);
   const keywords = parseKeywords(input.keywords);
-  if (!businessName && !industry && !brief && !keywords.length) {
+  const offerings = parseKeywords(input.offerings);
+  const values = parseKeywords(input.values);
+  const relatedTo = cleanText(input.relatedTo, 64);
+  if (
+    !businessName &&
+    !industry &&
+    !brief &&
+    !keywords.length &&
+    !offerings.length &&
+    !values.length &&
+    !relatedTo
+  ) {
     throw studioError(
       400,
       'Tell us your business, trade, or a few brand values',
       'match_input_required'
     );
   }
-  const discovered = brief
-    ? sponsorBrain
-        .normalize(brief)
-        .split(' ')
-        .filter((word) => word.length > 4)
-    : [];
-  const matches = sponsorBrain.matchTemplesForBusiness(
-    { businessName, industry, domain, keywords: [...keywords, ...discovered].slice(0, 24) },
-    240
+  const ranked = intelligence.rankTemples(
+    { businessName, industry, domain, brief, keywords, offerings, values, relatedTo },
+    2000
   );
-  const built = new Set(ARCHETYPES.filter((item) => item.built !== false).map((item) => item.id));
-  const selected = matches.filter((match) => built.has(match.slug)).slice(0, 48);
+  const selected = ranked.items
+    .filter((match) => ARCHETYPES.some((item) => item.id === match.slug && item.built !== false))
+    .slice(0, 48);
   const [slotRows, ownedRows] = await Promise.all([
     operational.all(
       `SELECT id, site_slug, name, slug, width, height, is_bundle, sort_order
@@ -222,6 +228,7 @@ async function matchTemples(account, input = {}) {
       width: Number(slot.width),
       height: Number(slot.height),
       isBundle: Boolean(slot.is_bundle),
+      sortOrder: Number(slot.sort_order),
     });
   }
   const owned = new Set(ownedRows.map((row) => row.site_slug));
@@ -240,12 +247,23 @@ async function matchTemples(account, input = {}) {
       tagline: archetype.tagline || '',
       domain: archetype.domainUnicode || null,
       score: match.score,
+      fitScore: match.fitScore,
+      matchLabel: match.matchLabel,
       strength: match.namesake
         ? 'namesake'
         : Object.keys(match.axes || {}).some((axis) => axis !== 'archetypal')
           ? 'direct'
           : 'archetypal',
-      reasons: reasons.slice(0, 3).map((reason) => ({ lead: reason.lead, why: reason.why })),
+      reasons: reasons.slice(0, 4).map((reason) => ({
+        type: reason.type,
+        lead: reason.lead,
+        why: reason.why,
+      })),
+      signals: match.signals || [],
+      matchedTerms: match.matchedTerms || [],
+      patternSeats: match.patternSeats || [],
+      sharedPatterns: match.sharedPatterns || [],
+      relatedTo: match.relatedTo || null,
       slots,
       availableCount: slots.length,
       existingPatron: owned.has(match.slug),
@@ -254,12 +272,30 @@ async function matchTemples(account, input = {}) {
   });
   return {
     items,
+    profile: ranked.profile,
+    engine: ranked.engine,
+    relatedTo: relatedTo || null,
     policy: {
       model: 'complimentary',
       label: 'Complimentary founding placement',
       description:
         'No card and no automatic billing. A fee can be introduced only after an admin reviews real temple traffic and agrees written terms.',
     },
+  };
+}
+
+function suggestTokens(input = {}) {
+  const kind = cleanText(input.kind, 20) || 'trade';
+  if (!['trade', 'offering', 'value'].includes(kind)) {
+    throw studioError(400, 'Suggestion kind must be trade, offering, or value', 'invalid_kind');
+  }
+  const query = cleanText(input.q, 80);
+  const limit = Math.max(1, Math.min(12, Number(input.limit) || 8));
+  return {
+    items: intelligence.suggest(kind, query, limit),
+    query,
+    kind,
+    source: 'canonical-industry-graph',
   };
 }
 
@@ -270,7 +306,11 @@ async function createRequest(account, body = {}) {
     throw studioError(400, 'Business or trading name is required', 'business_required');
   const industry = cleanText(body.industry, 120);
   const brief = cleanText(body.brief, 1200);
-  const keywords = parseKeywords(body.keywords);
+  const keywords = parseKeywords([
+    ...parseKeywords(body.keywords),
+    ...parseKeywords(body.offerings),
+    ...parseKeywords(body.values),
+  ]);
   const websiteUrl = cleanUrl(body.websiteUrl);
   if (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > MAX_ITEMS) {
     throw studioError(400, `Choose between 1 and ${MAX_ITEMS} temple frames`, 'invalid_items');
@@ -292,12 +332,32 @@ async function createRequest(account, body = {}) {
     return {
       templeId,
       slotId,
-      matchScore: Math.max(0, Math.min(1000, Number(item.matchScore) || 0)),
-      rationale: Array.isArray(item.rationale) ? item.rationale.slice(0, 3) : [],
       customHeading: cleanText(item.customHeading, 80),
       customSubtitle: cleanText(item.customSubtitle, 140),
     };
   });
+  const evidence = intelligence.rankTemples(
+    {
+      businessName,
+      industry,
+      domain: websiteUrl,
+      brief,
+      offerings: parseKeywords(body.offerings),
+      values: parseKeywords(body.values),
+      keywords: parseKeywords(body.keywords),
+    },
+    2000
+  );
+  const evidenceByTemple = new Map(evidence.items.map((item) => [item.slug, item]));
+  for (const item of normalizedItems) {
+    const match = evidenceByTemple.get(item.templeId);
+    item.matchScore = Number(match?.fitScore || 0);
+    item.rationale = (match?.reasons || []).slice(0, 3).map((reason) => ({
+      type: reason.type,
+      lead: reason.lead,
+      why: reason.why,
+    }));
+  }
   const { validateMeta, validateCompanyName } = require('./booking-validation');
   const companyError = validateCompanyName(businessName);
   if (companyError) throw studioError(400, companyError, 'invalid_business');
@@ -761,6 +821,7 @@ module.exports = {
   MAX_ITEMS,
   ensureSchema,
   matchTemples,
+  suggestTokens,
   createRequest,
   listOwnRequests,
   uploadItemCreative,

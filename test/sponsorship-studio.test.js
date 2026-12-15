@@ -78,6 +78,46 @@ async function run() {
   assert.strictEqual(matched.status, 200, JSON.stringify(matched.body));
   assert.ok(matched.body.items.length > 0);
   assert.strictEqual(matched.body.policy.model, 'complimentary');
+  assert.strictEqual(matched.body.engine.model, 'canonical-resonance-v2');
+  assert.ok(matched.body.engine.flagshipCount > 500);
+  assert.ok(matched.body.profile.industries.length > 0);
+  assert.ok(matched.body.items[0].fitScore >= 1 && matched.body.items[0].fitScore <= 99);
+  assert.ok(Array.isArray(matched.body.items[0].signals));
+  assert.ok(Array.isArray(matched.body.items[0].patternSeats));
+
+  for (const [kind, query, expected] of [
+    ['trade', 'plumb', 'Plumber'],
+    ['offering', 'penetration', 'Penetration tester'],
+    ['value', 'wis', 'Wisdom'],
+  ]) {
+    const suggested = await invoke(
+      accountHandler,
+      'GET',
+      `/api/account/sponsorship/suggestions/?kind=${kind}&q=${query}`,
+      { params: { slug: ['sponsorship', 'suggestions'] }, headers: { cookie: auth.cookie } }
+    );
+    assert.strictEqual(suggested.status, 200, JSON.stringify(suggested.body));
+    assert.ok(suggested.body.items.some((item) => item.label === expected));
+    assert.ok(suggested.body.items.every((item) => Array.isArray(item.temples)));
+  }
+  const invalidSuggestion = await invoke(
+    accountHandler,
+    'GET',
+    '/api/account/sponsorship/suggestions/?kind=unknown&q=test',
+    { params: { slug: ['sponsorship', 'suggestions'] }, headers: { cookie: auth.cookie } }
+  );
+  assert.strictEqual(invalidSuggestion.status, 400);
+
+  const expanded = await invoke(
+    accountHandler,
+    'GET',
+    '/api/account/sponsorship/matches/?businessName=Athena%20Design&relatedTo=athena&values=wisdom',
+    { params: { slug: ['sponsorship', 'matches'] }, headers: { cookie: auth.cookie } }
+  );
+  assert.strictEqual(expanded.status, 200, JSON.stringify(expanded.body));
+  assert.strictEqual(expanded.body.relatedTo, 'athena');
+  assert.strictEqual(expanded.body.items[0].templeId, 'athena');
+  assert.strictEqual(expanded.body.items[0].relatedTo, 'athena');
 
   const slots = (await getSlots('nike')).filter(
     (slot) => slot.status === 'available' && !slot.is_bundle
@@ -91,13 +131,24 @@ async function run() {
       businessName: 'Victory Studio',
       websiteUrl: 'https://example.com',
       industry: 'Design',
+      keywords: ['victory'],
       pricingPreference: 'complimentary',
-      items: [{ templeId: 'nike', slotId: slot.id, matchScore: 100, rationale: [] }],
+      items: [
+        {
+          templeId: 'nike',
+          slotId: slot.id,
+          matchScore: 1,
+          rationale: [{ lead: 'Forged client explanation', why: 'This must never reach review.' }],
+        },
+      ],
     },
   });
   assert.strictEqual(created.status, 201, JSON.stringify(created.body));
   const request = created.body.request;
   const item = request.items[0];
+  assert.notStrictEqual(item.matchScore, 1, 'server recomputes the client-supplied score');
+  assert.ok(item.rationale.length > 0, 'server attaches canonical evidence');
+  assert.ok(!JSON.stringify(item.rationale).includes('Forged client explanation'));
 
   const png = await sharp({ create: { width: 32, height: 32, channels: 3, background: '#d4af37' } })
     .png()

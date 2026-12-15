@@ -45,6 +45,15 @@ async function run() {
   for (const entry of FOUNDER_PLACEMENTS) {
     const defs = buildTempleSlotDefinitions(entry.templeId);
     assert.strictEqual(defs.length, 14, `${entry.templeId} has 14 canonical slots`);
+    assert.ok(entry.sortOrder > 1, `${entry.key} leaves the Crown Banner available`);
+    const founderFrame = defs.find((slot) => slot.sortOrder === entry.sortOrder);
+    if (entry.creative.layout === 'banner') {
+      assert.strictEqual(founderFrame.width, 1200, `${entry.key} banner uses a banner frame`);
+      assert.strictEqual(founderFrame.height, 400);
+    } else {
+      assert.strictEqual(founderFrame.width, 600, `${entry.key} box uses a box frame`);
+      assert.strictEqual(founderFrame.height, 600);
+    }
     const html = fs.readFileSync(
       path.join(__dirname, '..', 'sites', entry.templeId, 'index.html'),
       'utf8'
@@ -119,6 +128,8 @@ async function run() {
 
   for (const entry of FOUNDER_PLACEMENTS) {
     const slots = await getSlots(entry.templeId);
+    const crown = slots.find((s) => s.sort_order === 1);
+    assert.strictEqual(crown.status, 'available', `${entry.templeId} Crown Banner stays open`);
     const slot = slots.find((s) => s.sort_order === entry.sortOrder);
     assert.strictEqual(slot.status, 'live', `${entry.templeId} slot is live`);
     assert.strictEqual(slot.company_name, entry.businessName);

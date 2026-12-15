@@ -201,15 +201,50 @@ async function mockAll(page) {
   await mock(page, '/api/account/me/', fixtureMe());
   await mock(page, '/api/account/downloads/', { items: [] });
   await mock(page, '/api/account/sponsorship/requests/', { items: [] });
+  await mock(page, '/api/account/sponsorship/suggestions/', {
+    items: [
+      {
+        label: 'Web developer',
+        value: 'web developer',
+        industry: 'software-tech',
+        industryName: 'Software, Cloud & Developer Infrastructure',
+        description: 'Programming, cloud systems, and developer tools.',
+        temples: [{ id: 'hephaistos', name: 'Hēphaistos' }],
+      },
+    ],
+  });
   await mock(page, '/api/account/sponsorship/matches/', {
     policy: { model: 'complimentary' },
+    engine: {
+      model: 'canonical-resonance-v2',
+      flagshipCount: 597,
+      industryCount: 73,
+      aliasCount: 1508,
+      scoreLabel: 'Evidence index, not a performance forecast',
+    },
+    profile: {
+      industries: [
+        {
+          id: 'software-tech',
+          name: 'Software, Cloud & Developer Infrastructure',
+          matchedBy: ['web developer'],
+        },
+      ],
+      offerings: [],
+      values: [],
+    },
     items: [
       {
         templeId: 'nike',
         name: 'Níkē',
         pantheon: 'Greek',
         score: 125,
+        fitScore: 93,
+        matchLabel: 'Exceptional resonance',
         strength: 'namesake',
+        signals: [
+          { label: 'Namesake alignment', detail: 'The brand name points directly to Níkē.' },
+        ],
         reasons: [
           {
             lead: 'Your name is already a name of power.',
@@ -870,12 +905,15 @@ test('sponsor composes a multi-temple constellation with independent creatives',
     async (route) => {
       uploads.push({ url: route.request().url(), body: route.request().postDataJSON() });
       const templeId = route.request().url().includes('item-nike') ? 'nike' : 'zeus';
-      request.items.find((item) => item.templeId === templeId).creativePath =
-        `/uploads/${templeId}.png`;
+      const creativePath =
+        templeId === 'nike'
+          ? '/assets/founder-sponsorships/heka-calendar.webp'
+          : '/assets/founder-sponsorships/hekaverse.webp';
+      request.items.find((item) => item.templeId === templeId).creativePath = creativePath;
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ creativePath: `/uploads/${templeId}.png` }),
+        body: JSON.stringify({ creativePath }),
       });
     }
   );
@@ -884,6 +922,12 @@ test('sponsor composes a multi-temple constellation with independent creatives',
     await page.waitForTimeout(1000);
     console.log('SPONSOR BODY', (await page.locator('body').innerText()).slice(0, 3000));
   }
+  await page.locator('#industry').fill('web');
+  await page.locator('#trade-option-0').waitFor({ state: 'visible' });
+  await page.locator('#industry').press('ArrowDown');
+  await page.locator('#industry').press('Enter');
+  assert.match(await page.locator('#trade-tokens').innerText(), /Web developer/);
+  assert.strictEqual(await page.locator('#industry').inputValue(), '');
   await page.locator('#business-name').fill('PuniCodex Test Studio');
   await page.locator('#match-submit').click();
   await page.locator('[data-select-temple="nike"]').waitFor({ state: 'visible' });
@@ -908,9 +952,11 @@ test('sponsor composes a multi-temple constellation with independent creatives',
     document.getElementById('sa-message').textContent.includes('PS-BROWSER1')
   );
   assert.strictEqual(submission.items.length, 2);
+  assert.strictEqual(submission.industry, 'software-tech');
   assert.strictEqual(submission.pricingPreference, 'complimentary');
   assert.strictEqual(uploads.length, 2);
   assert.ok(uploads.every((upload) => upload.body.image.startsWith('data:image/png;base64,')));
+  assert.strictEqual(await page.locator('.sa-hero').isVisible(), false);
   assert.ok(await noOverflow(page));
   await shot(page, 'sponsorship-atelier-requests-desktop');
   assert.deepStrictEqual(errors, []);
@@ -927,6 +973,11 @@ test('sponsorship discovery remains composed and overflow-safe on mobile', async
   assert.ok(await page.locator('.sa-policy-seal').isVisible());
   assert.ok(await noOverflow(page));
   await shot(page, 'sponsorship-atelier-mobile');
+  await page.locator('[data-expand-temple="nike"]').click();
+  await page.waitForFunction(() =>
+    document.getElementById('context-eyebrow').textContent.includes('Expansion mode')
+  );
+  assert.ok(await noOverflow(page));
   await page.close();
 });
 

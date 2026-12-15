@@ -1112,6 +1112,32 @@
     text-align: center;
     margin-top: 0.5rem;
 }
+.booking-atelier-note {
+    color: #d7dce5;
+    line-height: 1.65;
+}
+.booking-atelier-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin-top: 0.7rem;
+    padding: 0.5rem 0.7rem;
+    border: 1px solid #f0d878;
+    border-radius: 6px;
+    background: #f0d878;
+    color: #171208;
+    font-weight: 750;
+    line-height: 1.4;
+    text-decoration: none;
+}
+.booking-atelier-link:hover {
+    background: #fff0b5;
+    color: #090806;
+}
+.booking-atelier-link:focus-visible {
+    outline: 3px solid #ffffff;
+    outline-offset: 3px;
+}
 .booking-toggle {
     display: flex;
     background: rgba(255,255,255,0.03);

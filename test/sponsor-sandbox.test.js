@@ -338,6 +338,7 @@ const REAL_ENDPOINTS = [
   '/api/account/institution/overview/',
   '/api/account/institution/members/',
   '/api/account/sponsorship/matches/',
+  '/api/account/sponsorship/suggestions/',
   '/api/account/sponsorship/requests/',
   '/api/account/education/overview/',
   '/api/v1/scholars/institution/invitations/',

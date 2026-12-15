@@ -4,7 +4,7 @@
     "sectorCount": 7,
     "entryCount": 601,
     "primaryCount": 919,
-    "resonantCount": 1464,
+    "resonantCount": 1463,
     "aliasCount": 1508
   },
   "sectors": [
@@ -13235,6 +13235,16 @@
           "why": "The river of the oath — the original binding agreement."
         },
         {
+          "id": "themis",
+          "ascii": "themis",
+          "unicode": "Thémis",
+          "pantheon": "greek",
+          "pantheonLabel": "Greek",
+          "domain": "Divine Law, Order, Custom",
+          "weight": 2,
+          "why": "Divine law, order, and established custom personified — the Titaness who gives legislation its moral foundation."
+        },
+        {
           "id": "tyr",
           "ascii": "tyr",
           "unicode": "Týr",
@@ -13643,16 +13653,6 @@
           "domain": "Warrior City",
           "weight": 1,
           "why": "Lycurgus brought her laws from Delphi; legislation itself is the city's founding myth."
-        },
-        {
-          "id": "themis",
-          "ascii": "themis",
-          "unicode": "Thémis",
-          "pantheon": "greek",
-          "pantheonLabel": "Greek",
-          "domain": "Divine Law, Order, Custom",
-          "weight": 1,
-          "why": "Resonant seat: Themis shares symbolic territory with legal justice."
         },
         {
           "id": "varuna",
@@ -14261,16 +14261,6 @@
           "domain": "Ocean, Sea Creatures, Fishing",
           "weight": 2,
           "why": "Primary seat: Tangaroa embodies ocean, sea creatures, fishing — the core of maritime."
-        },
-        {
-          "id": "themis",
-          "ascii": "themis",
-          "unicode": "Thémis",
-          "pantheon": "greek",
-          "pantheonLabel": "Greek",
-          "domain": "Divine Law, Order, Custom",
-          "weight": 2,
-          "why": "Primary seat: Themis embodies divine law, order, custom — the core of maritime."
         },
         {
           "id": "toyotama",
@@ -44158,6 +44148,40 @@
         "why": "The kami who guides travelers at the crossroads; every journey begins with his leave."
       }
     ],
+    "themis": [
+      {
+        "industry": "legal-justice",
+        "name": "Legal, Justice & Compliance",
+        "sector": "commerce-governance",
+        "tagline": "Law, courts, and regulatory compliance.",
+        "weight": 2,
+        "why": "Divine law, order, and established custom personified — the Titaness who gives legislation its moral foundation."
+      },
+      {
+        "industry": "philosophy-ethics",
+        "name": "Philosophy, Ethics & Standards",
+        "sector": "society-spirit",
+        "tagline": "Philosophy, ethics boards, and standards bodies.",
+        "weight": 1,
+        "why": "Resonant seat: Themis shares symbolic territory with philosophy ethics."
+      },
+      {
+        "industry": "travel-tourism",
+        "name": "Travel, Tourism & Place Branding",
+        "sector": "culture-entertainment",
+        "tagline": "Destinations, heritage tourism, and city branding.",
+        "weight": 1,
+        "why": "Resonant seat: Themis shares symbolic territory with travel tourism."
+      },
+      {
+        "industry": "water-utilities",
+        "name": "Freshwater & Hydrology",
+        "sector": "energy-earth",
+        "tagline": "Water supply, irrigation, and watershed management.",
+        "weight": 1,
+        "why": "Resonant seat: Themis shares symbolic territory with water utilities."
+      }
+    ],
     "leto": [
       {
         "industry": "wedding-family",
@@ -44224,48 +44248,6 @@
         "tagline": "Telecoms, messaging platforms, and supply chains.",
         "weight": 1,
         "why": "The gods’ messenger, carrying the word between heaven, earth, and the underworld."
-      }
-    ],
-    "themis": [
-      {
-        "industry": "maritime",
-        "name": "Maritime, Shipping & Ocean Industries",
-        "sector": "energy-earth",
-        "tagline": "Shipping, ports, fishing, and ocean exploration.",
-        "weight": 2,
-        "why": "Primary seat: Themis embodies divine law, order, custom — the core of maritime."
-      },
-      {
-        "industry": "legal-justice",
-        "name": "Legal, Justice & Compliance",
-        "sector": "commerce-governance",
-        "tagline": "Law, courts, and regulatory compliance.",
-        "weight": 1,
-        "why": "Resonant seat: Themis shares symbolic territory with legal justice."
-      },
-      {
-        "industry": "philosophy-ethics",
-        "name": "Philosophy, Ethics & Standards",
-        "sector": "society-spirit",
-        "tagline": "Philosophy, ethics boards, and standards bodies.",
-        "weight": 1,
-        "why": "Resonant seat: Themis shares symbolic territory with philosophy ethics."
-      },
-      {
-        "industry": "travel-tourism",
-        "name": "Travel, Tourism & Place Branding",
-        "sector": "culture-entertainment",
-        "tagline": "Destinations, heritage tourism, and city branding.",
-        "weight": 1,
-        "why": "Resonant seat: Themis shares symbolic territory with travel tourism."
-      },
-      {
-        "industry": "water-utilities",
-        "name": "Freshwater & Hydrology",
-        "sector": "energy-earth",
-        "tagline": "Water supply, irrigation, and watershed management.",
-        "weight": 1,
-        "why": "Resonant seat: Themis shares symbolic territory with water utilities."
       }
     ],
     "varuna": [

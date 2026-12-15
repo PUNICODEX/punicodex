@@ -190,6 +190,9 @@ module.exports = async (req, res) => {
           });
         }
       }
+      if (slugParts.length === 2 && slugParts[1] === 'suggestions' && req.method === 'GET') {
+        return res.json(studio.suggestTokens(req.query));
+      }
       if (slugParts.length === 2 && slugParts[1] === 'matches' && req.method === 'GET') {
         return res.json(await studio.matchTemples(resolved.account, req.query));
       }

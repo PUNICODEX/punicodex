@@ -270,8 +270,6 @@ const INDUSTRY_GROUPS = [
     entries: [
       { id: 'yongwang', weight: 1, why: 'Resonant seat: Yongwang shares symbolic territory with maritime.' },
 
-      { id: 'themis', weight: 2, why: 'Primary seat: Themis embodies divine law, order, custom — the core of maritime.' },
-
       { id: 'tangaroa', weight: 2, why: 'Primary seat: Tangaroa embodies ocean, sea creatures, fishing — the core of maritime.' },
 
       { id: 'tagaloa', weight: 2, why: 'Primary seat: Tagaloa embodies creator, ocean — the core of maritime.' },
@@ -2480,7 +2478,7 @@ const INDUSTRY_GROUPS = [
     tagline: 'Law, courts, and regulatory compliance.',
     note: 'Truth, oaths, and cosmic order; the law’s oldest symbols are divine persons.',
     entries: [
-      { id: 'themis', weight: 1, why: 'Resonant seat: Themis shares symbolic territory with legal justice.' },
+      { id: 'themis', weight: 2, why: 'Divine law, order, and established custom personified — the Titaness who gives legislation its moral foundation.' },
 
       { id: 'lada', weight: 1, why: 'Resonant seat: Lada shares symbolic territory with legal justice.' },
 
