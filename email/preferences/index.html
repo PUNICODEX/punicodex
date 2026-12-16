@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Email preferences — PuniCodex</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/brand/02-favicons/favicon.svg">
+  <link rel="stylesheet" href="/assets/fonts/fonts.css?v=8c5b8a17eb">
+  <style>
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% -20%,#28200f 0,transparent 46%),#08090b;color:#e8e4dc;font-family:'Montserrat',Arial,sans-serif;display:grid;place-items:center;padding:32px 18px}main{width:min(100%,580px)}.brand{display:block;width:min(280px,80%);height:auto;margin:0 0 28px}.card{background:#f8f5ee;color:#17130c;border:1px solid #5b471c;border-radius:18px;overflow:hidden;box-shadow:0 30px 90px #0008}.line{height:3px;background:linear-gradient(90deg,#8f6b20,#f0d878,#8f6b20)}.content{padding:clamp(26px,6vw,42px)}.eyebrow{color:#8a6d1f;font-size:11px;letter-spacing:.18em;text-transform:uppercase;margin:0 0 12px}h1{font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(32px,7vw,44px);font-weight:500;line-height:1.1;margin:0 0 18px}p{line-height:1.75}.preference{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;padding:22px 0;margin:24px 0;border-top:1px solid #ddd4bd;border-bottom:1px solid #ddd4bd}.preference strong{display:block;margin-bottom:6px}.preference span{color:#625e56;font-size:13px;line-height:1.6}.switch{flex:0 0 auto;width:52px;height:30px;border:0;border-radius:99px;background:#a49e91;padding:3px;cursor:pointer}.switch::after{content:'';display:block;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s}.switch[aria-checked=true]{background:#8a6d1f}.switch[aria-checked=true]::after{transform:translateX(22px)}button{font:inherit}.actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.save{border:0;border-radius:7px;background:#d4af37;color:#08090b;padding:13px 22px;font-weight:700;cursor:pointer}.save:disabled,.switch:disabled{opacity:.55;cursor:wait}.status{min-height:26px;margin:16px 0 0;font-size:13px;color:#625e56}.footer{text-align:center;color:#8e897e;font-size:12px;line-height:1.8;margin-top:22px}.footer a{color:#c9b984}.error{color:#9a3b2e}@media(max-width:480px){.content{padding:26px 22px}.preference{gap:12px}}
+  </style>
+<!-- PUNICODEX-HERALD-BEACON-START -->
+<link rel="stylesheet" href="/css/herald-beacon.css?v=1" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="/css/herald-beacon.css?v=1"></noscript>
+<script src="/js/herald-beacon.js?v=1" defer></script>
+<!-- PUNICODEX-HERALD-BEACON-END -->
+<!-- PUNICODEX-COOKIE-CONSENT-START -->
+<link rel="stylesheet" href="/css/cookie-consent.css?v=1" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="/css/cookie-consent.css?v=1"></noscript>
+<script src="/js/cookie-consent.js?v=1" defer></script>
+<!-- PUNICODEX-COOKIE-CONSENT-END -->
+</head>
+<body>
+  <main>
+    <a href="/" aria-label="PuniCodex home"><img class="brand" src="/assets/brand/01-logos/punicodex-lockup-horizontal-gold.png" alt="PuniCodex — The Unicode Pantheon" width="520" height="113"></a>
+    <section class="card" aria-labelledby="prefs-title">
+      <div class="line"></div>
+      <div class="content">
+        <p class="eyebrow">Your correspondence</p>
+        <h1 id="prefs-title">Email preferences</h1>
+        <p>Choose whether The Unicode Herald arrives in your inbox. Account security, orders, patronage, sponsorship, and other essential service messages remain separate.</p>
+        <div class="preference">
+          <div><strong>The Unicode Herald</strong><span>New releases, temple stories, scholarly features, and considered news from the pantheon.</span></div>
+          <button type="button" class="switch" id="subscription" role="switch" aria-checked="false" aria-label="Subscribe to The Unicode Herald" disabled></button>
+        </div>
+        <div class="actions"><button class="save" id="save" type="button" disabled>Save preferences</button></div>
+        <p class="status" id="status" role="status" aria-live="polite">Reading your preferences…</p>
+      </div>
+    </section>
+    <p class="footer">This private link manages only your email subscription.<br><a href="/privacy/">Privacy</a> · <a href="/contact/">Contact</a></p>
+  </main>
+  <script src="preferences.js?v=1" defer></script>
+</body>
+</html>

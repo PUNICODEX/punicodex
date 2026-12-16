@@ -29,6 +29,34 @@
             <p>Unicode Herald subscribers — email, optional phone, signup source, and date. CSV export is restricted to the leasing role and above.</p>
         </div>
 
+        <section class="panel" id="campaign-panel" aria-label="Herald release composer" hidden>
+            <div class="panel-head">
+                <div><h2 class="panel-title">Herald release composer</h2><p class="field-hint">Preview first, then send to active subscribers. Unsubscribed recipients are excluded automatically.</p></div>
+            </div>
+            <div class="portal-form-row">
+                <label for="campaign-title">Release title</label>
+                <input id="campaign-title" maxlength="140" placeholder="A new chapter in the Unicode Pantheon">
+            </div>
+            <div class="portal-form-row">
+                <label for="campaign-subject">Email subject</label>
+                <input id="campaign-subject" maxlength="160" placeholder="The Unicode Herald — a new release">
+            </div>
+            <div class="portal-form-row">
+                <label for="campaign-body">Release copy</label>
+                <textarea id="campaign-body" rows="7" maxlength="12000" placeholder="Tell subscribers what is new, why it matters, and where their curiosity should go next."></textarea>
+            </div>
+            <div class="portal-form-row">
+                <label for="campaign-url">Release URL <span class="field-hint">optional</span></label>
+                <input id="campaign-url" type="url" placeholder="https://punicodex.com/herald/">
+            </div>
+            <div class="portal-form-row">
+                <button type="button" class="btn btn-secondary" id="campaign-preview">Send preview to admin</button>
+                <button type="button" class="btn btn-primary" id="campaign-send">Send to active subscribers</button>
+            </div>
+            <p class="field-hint" id="campaign-status" role="status" aria-live="polite"></p>
+            <div id="campaign-history"></div>
+        </section>
+
         <section aria-label="Subscriber statistics">
             <div class="stat-grid" id="sub-stats">
                 <div class="state-block">Loading subscriber stats…</div>
@@ -162,6 +190,42 @@
             }
         }
 
+        function campaignPayload() {
+            return {
+                title: document.getElementById('campaign-title').value.trim(),
+                subject: document.getElementById('campaign-subject').value.trim(),
+                bodyText: document.getElementById('campaign-body').value.trim(),
+                releaseUrl: document.getElementById('campaign-url').value.trim(),
+            };
+        }
+
+        function campaignStatus(message) {
+            document.getElementById('campaign-status').textContent = message;
+        }
+
+        async function loadCampaigns() {
+            var data = await Portal.api('/api/admin/portal/newsletter/campaigns/');
+            var items = (data.items || []).slice(0, 5);
+            document.getElementById('campaign-history').innerHTML = items.length
+                ? '<div class="table-wrap" style="margin-top:1rem"><table class="portal-table"><thead><tr><th>Recent release</th><th>Status</th><th>Sent</th><th>Failed</th></tr></thead><tbody>' +
+                  items.map(function (item) {
+                      return '<tr><td>' + Portal.escapeHtml(item.title) + '<div class="field-hint">' + Portal.escapeHtml(item.subject) + '</div></td><td>' + Portal.escapeHtml(item.status) + '</td><td>' + Portal.fmtNumber(item.sent) + '</td><td>' + Portal.fmtNumber(item.failed) + '</td></tr>';
+                  }).join('') + '</tbody></table></div>'
+                : '';
+        }
+
+        async function campaignRequest(payload, button) {
+            button.disabled = true;
+            try {
+                return await Portal.api('/api/admin/portal/newsletter/campaigns/', {
+                    method: 'POST',
+                    body: JSON.stringify(payload),
+                });
+            } finally {
+                button.disabled = false;
+            }
+        }
+
         async function init() {
             // Fire the first page fetch in parallel with the shell's /me
             // round trip instead of waiting for the shell first.
@@ -176,6 +240,31 @@
                 var exportBtn = document.getElementById('export-csv');
                 exportBtn.hidden = false;
                 exportBtn.addEventListener('click', exportCsv);
+                document.getElementById('campaign-panel').hidden = false;
+                document.getElementById('campaign-preview').addEventListener('click', async function () {
+                    var button = this;
+                    campaignStatus('Sending preview…');
+                    try {
+                        var result = await campaignRequest(Object.assign(campaignPayload(), { preview: true }), button);
+                        campaignStatus('Preview sent to ' + result.recipient + '.');
+                    } catch (err) {
+                        campaignStatus(err.message);
+                    }
+                });
+                document.getElementById('campaign-send').addEventListener('click', async function () {
+                    var button = this;
+                    if (!window.confirm('Send this Herald release to every active subscriber?')) return;
+                    campaignStatus('Sending release…');
+                    try {
+                        var payload = Object.assign(campaignPayload(), { confirmed: true });
+                        var result = await campaignRequest(payload, button);
+                        campaignStatus('Release ' + result.result.status + ': ' + result.result.sent + ' sent, ' + result.result.failed + ' failed.');
+                        await loadCampaigns();
+                    } catch (err) {
+                        campaignStatus(err.message);
+                    }
+                });
+                loadCampaigns().catch(function (err) { campaignStatus(err.message); });
             }
 
             document.getElementById('sub-prev').addEventListener('click', function () {

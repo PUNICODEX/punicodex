@@ -304,6 +304,38 @@ test('fulfillment failure emails honestly and admin retry does not resend the co
   }
 });
 
+test('expired Stripe checkout sends one recovery and closes the order', async () => {
+  const { order } = await createStoreOrder({ productId: 'wh-tee', variantLabel: 'M', quantity: 1 });
+  const emailApi = require('../platform/api/email');
+  const originalNotify = emailApi.notifyCheckoutRecovery;
+  const notifications = [];
+  emailApi.notifyCheckoutRecovery = async (payload) => {
+    notifications.push(payload);
+    return { success: true, mocked: true };
+  };
+  stripeEvent = {
+    type: 'checkout.session.expired',
+    data: {
+      object: {
+        id: 'cs_wh_expired',
+        metadata: { type: 'store_order', order_ref: order.order_ref },
+        customer_details: { email: 'expired-buyer@example.com' },
+      },
+    },
+  };
+  try {
+    const result = await processWebhook('{}', 'sig');
+    assert.strictEqual(result.type, 'store_order_expired');
+    await processWebhook('{}', 'sig');
+  } finally {
+    emailApi.notifyCheckoutRecovery = originalNotify;
+  }
+  const updated = await getStoreOrderByRef(order.order_ref);
+  assert.strictEqual(updated.status, 'cancelled');
+  assert.strictEqual(updated.customer_email, 'expired-buyer@example.com');
+  assert.strictEqual(notifications.length, 1, 'expiry replay must not send a second recovery');
+});
+
 test('handleWebhook returns the store_order branch payload', async () => {
   const { order } = await createStoreOrder({ productId: 'wh-tee', variantLabel: 'M', quantity: 1 });
   stripeEvent = storeOrderEvent(order.order_ref);

@@ -431,6 +431,22 @@ async function handleWebhook(payload, signature) {
     return { event: 'payment.success', type: 'claim', claim };
   }
 
+  if (event.type === 'checkout.session.expired') {
+    const session = event.data.object;
+    const metadata = session.metadata || {};
+    if (metadata.type === 'store_order' && metadata.order_ref) {
+      const { getStoreOrderByRef } = require('./store-orders');
+      const order = await getStoreOrderByRef(metadata.order_ref);
+      return {
+        event: event.type,
+        type: 'store_order_expired',
+        order,
+        customerEmail: session.customer_details?.email || null,
+      };
+    }
+    return { event: event.type, type: 'checkout_expired' };
+  }
+
   if (event.type === 'invoice.payment_failed') {
     const invoice = event.data.object;
     const subscriptionId = invoice.subscription || null;

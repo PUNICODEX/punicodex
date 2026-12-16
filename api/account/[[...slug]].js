@@ -89,7 +89,23 @@ async function getUnifiedMe(req, res) {
 async function completeSetup({ token, password, req, res }) {
   const kind = await identity.classifySetupToken(token);
   if (kind === 'invitation') return identity.acceptInvitation({ token, password, req, res });
-  if (kind === 'account') return identity.setPassword({ token, password, req, res });
+  if (kind === 'account') {
+    const result = await identity.setPassword({ token, password, req, res });
+    if (result.purpose === 'activate') {
+      const emailApi = require('../../platform/api/email');
+      const alerts = require('../../platform/api/digest-service');
+      await Promise.all([
+        emailApi
+          .notifyAccountWelcome({
+            email: result.account.email,
+            displayName: result.account.displayName,
+          })
+          .catch(() => {}),
+        alerts.alertAccountActivated(result.account).catch(() => {}),
+      ]);
+    }
+    return result;
+  }
   if (kind === 'tenant') {
     const legacy = await tenantPortal.setPassword({ token, password });
     const account = await identity.linkTenantAccount(legacy.account.email);
@@ -280,9 +296,11 @@ module.exports = async (req, res) => {
         return res.json({ items: await identity.getDownloads(resolved.account.id) });
       }
       if (req.method === 'POST') {
-        return res
-          .status(201)
-          .json({ item: await identity.recordDownload(resolved.account.id, body.assetId) });
+        const item = await identity.recordDownload(resolved.account.id, body.assetId);
+        await require('../../platform/api/digest-service')
+          .alertCommonsDownload(resolved.account, item)
+          .catch(() => {});
+        return res.status(201).json({ item });
       }
       if (req.method === 'DELETE') {
         return res.json(await identity.clearDownloads(resolved.account.id));

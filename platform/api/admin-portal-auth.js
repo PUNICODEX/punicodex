@@ -409,7 +409,12 @@ async function login(email, password, { res = null } = {}) {
       user.id,
     ]);
     await logLoginFailure(normalized, 'bad_credentials');
-    if (lockedUntil) await logLoginLocked(normalized);
+    if (lockedUntil) {
+      await logLoginLocked(normalized);
+      await require('./digest-service')
+        .alertAdminLockout(hashLoginEmail(normalized))
+        .catch(() => {});
+    }
     const remaining = Math.max(0, MAX_LOGIN_ATTEMPTS - attempts);
     return {
       success: false,
@@ -424,6 +429,9 @@ async function login(email, password, { res = null } = {}) {
   );
 
   const session = await createSession(user.id, { res });
+  await require('./digest-service')
+    .alertAdminLogin(user)
+    .catch(() => {});
   return {
     success: true,
     token: session.token,

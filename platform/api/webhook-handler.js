@@ -50,8 +50,18 @@ async function processWebhook(rawBody, signature) {
   }
 
   if (result && result.type === 'store_order' && result.order) {
+    const { alertStoreOrderPaid } = require('./digest-service');
+    await alertStoreOrderPaid(result.order).catch(() => {});
     const { fulfillStoreOrder } = require('./store-fulfillment');
     await fulfillStoreOrder(result.order).catch(() => {});
+  }
+
+  if (result && result.type === 'store_order_expired' && result.order) {
+    const { recoverExpiredStoreOrder } = require('./checkout-recovery');
+    await recoverExpiredStoreOrder({
+      orderRef: result.order.order_ref,
+      customerEmail: result.customerEmail,
+    }).catch(() => {});
   }
 
   return result;

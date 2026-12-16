@@ -105,6 +105,7 @@ const API_ROUTES = [
   '/api/admin/portal/scholars/:kind/:id/reject/',
   '/api/admin/portal/newsletter/',
   '/api/admin/portal/newsletter/export/',
+  '/api/admin/portal/newsletter/campaigns/',
   '/api/admin/portal/merch/',
   '/api/admin/portal/merch/:id/withdraw/',
   '/api/v1/names/',

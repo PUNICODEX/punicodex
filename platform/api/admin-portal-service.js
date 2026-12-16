@@ -20,6 +20,7 @@ const { migrate: migrateScholars } = require('../db/migrate-scholars');
 const { migrate: migrateQuality } = require('../db/migrate-scholars-quality');
 const { migrate: migratePatrons } = require('../db/migrate-patrons');
 const migrateNewsletter = require('../db/migrate-newsletter');
+const { migrate: migrateEmailEngagement } = require('../db/migrate-email-engagement');
 const { migrate: migrateCreatorMerch } = require('../db/migrate-creator-merch');
 const { migrate: migrateCareers } = require('../db/migrate-careers');
 const { migrate: migrateArbitrage } = require('../db/migrate-arbitrage');
@@ -62,6 +63,7 @@ function ensureServiceSchema() {
   migrateQuality(db);
   migratePatrons(db);
   migrateNewsletter(db);
+  migrateEmailEngagement(db);
   migrateCreatorMerch(db);
   migrateCareers(db);
   migrateArbitrage(db);
@@ -753,11 +755,14 @@ async function listNewsletterSubscribers({ limit = 100, offset = 0 } = {}) {
     all(
       `SELECT id, email, phone, source, subscribed_at
        FROM newsletter_subscribers
+       WHERE confirmed = 1 AND unsubscribed_at IS NULL
        ORDER BY subscribed_at DESC, id DESC
        LIMIT $1 OFFSET $2`,
       [limit, offset]
     ),
-    get('SELECT COUNT(*) as c FROM newsletter_subscribers'),
+    get(
+      'SELECT COUNT(*) as c FROM newsletter_subscribers WHERE confirmed = 1 AND unsubscribed_at IS NULL'
+    ),
   ]);
   return { items, total: Number(totalRow?.c ?? 0), limit, offset };
 }
@@ -767,6 +772,7 @@ async function listAllNewsletterSubscribers() {
   return all(
     `SELECT email, phone, source, subscribed_at
      FROM newsletter_subscribers
+     WHERE confirmed = 1 AND unsubscribed_at IS NULL
      ORDER BY subscribed_at ASC, id ASC`
   );
 }

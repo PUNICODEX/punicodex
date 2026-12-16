@@ -578,6 +578,7 @@ const SUITES = [
   },
   { name: 'Cron Single-Flight Tests', cmd: 'node test/cron-single-flight.test.js' },
   { name: 'Email Safety Tests', cmd: 'node test/email.test.js' },
+  { name: 'Email Engagement Tests', cmd: 'node test/email-engagement.test.js', timeout: 120000 },
   { name: 'Lexicon Entry Cases', cmd: 'node test/lexicon-entry-cases.test.js' },
   { name: 'Domain Parser Tests', cmd: 'node test/domain-parser.test.js' },
   { name: 'URL Decomposer Tests', cmd: 'node test/url-decomposer.test.js' },

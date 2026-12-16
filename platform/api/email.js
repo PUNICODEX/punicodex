@@ -1,3 +1,5 @@
+const { renderEmailLayout } = require('./email-layout.js');
+
 const RESEND_API_KEY = process.env.RESEND_API_KEY;
 const FROM_EMAIL = process.env.FROM_EMAIL || 'bookings@punicodex.com';
 const REPLY_TO_EMAIL = process.env.REPLY_TO_EMAIL || 'support@punicodex.com';
@@ -27,7 +29,19 @@ function escapeHtml(text) {
     .replace(/'/g, '&#39;');
 }
 
-async function sendEmail({ to, subject, html, text, fromName, headers, attachments }) {
+async function sendEmail({
+  to,
+  subject,
+  html,
+  text,
+  fromName,
+  headers,
+  attachments,
+  design = 'transactional',
+  preheader,
+  preferencesUrl,
+  unsubscribeUrl,
+}) {
   if (!RESEND_API_KEY) {
     if (process.env.NODE_ENV === 'production' || process.env.VERCEL) {
       console.error('[EMAIL] RESEND_API_KEY is not configured in production');
@@ -66,14 +80,34 @@ async function sendEmail({ to, subject, html, text, fromName, headers, attachmen
         }))
     : undefined;
 
+  const renderedHtml =
+    design === 'admin' || /<html[\s>]/i.test(html)
+      ? html
+      : renderEmailLayout({
+          content: html,
+          subject,
+          preheader,
+          preferencesUrl,
+          unsubscribeUrl,
+        });
+  const renderedText = text || renderedHtml.replace(/<[^>]*>/g, '');
+  const emailHeaders = {
+    ...(headers && typeof headers === 'object' ? headers : {}),
+    ...(unsubscribeUrl
+      ? {
+          'List-Unsubscribe': `<${unsubscribeUrl}>`,
+          'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+        }
+      : {}),
+  };
   const body = JSON.stringify({
     from: `"${displayName}" <${FROM_EMAIL}>`,
     to: [to],
     reply_to: REPLY_TO_EMAIL,
     subject,
-    html,
-    text: text || html.replace(/<[^>]*>/g, ''),
-    ...(headers && typeof headers === 'object' ? { headers } : {}),
+    html: renderedHtml,
+    text: renderedText,
+    ...(Object.keys(emailHeaders).length ? { headers: emailHeaders } : {}),
     ...(safeAttachments?.length ? { attachments: safeAttachments } : {}),
   });
   let lastError = 'Email delivery failed';
@@ -1383,6 +1417,59 @@ async function notifyScholarsInvitation({ email, institutionName, role, setupPat
   });
 }
 
+async function notifyAccountWelcome({ email, displayName }) {
+  return module.exports.sendEmail({
+    to: email,
+    subject: 'Welcome to PuniCodex — your account is ready',
+    preheader: 'Your orders, patronage, sponsorships, and scholarly work now have one home.',
+    html: `<div style="font-family:Arial,Helvetica,sans-serif;color:#17130c">
+      <p style="margin:0 0 10px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#8a6d1f">Your place in the pantheon</p>
+      <h1 style="margin:0 0 18px;font-family:Georgia,serif;font-size:30px;line-height:1.2;font-weight:400">Welcome${displayName ? `, ${escapeHtml(displayName)}` : ''}.</h1>
+      <p style="font-size:16px;line-height:1.7">Your PuniCodex Account is active. Keep every order, personal patronage, temple sponsorship, download, and scholarly contribution together.</p>
+      <p style="margin:26px 0"><a href="${PLATFORM_URL}/account/" style="display:inline-block;background:#d4af37;color:#08090b;padding:14px 24px;text-decoration:none;border-radius:7px;font-weight:700">Enter your account</a></p>
+      <p style="color:#625e56;font-size:13px;line-height:1.7">You can also discover temples that resonate with your work, support names you want to endure, and continue the Archē initiation at your own pace.</p>
+    </div>`,
+  });
+}
+
+async function notifySponsorshipRequestReceived({
+  email,
+  businessName,
+  publicId,
+  templeCount,
+  pricingPreference,
+}) {
+  return module.exports.sendEmail({
+    to: email,
+    subject: `Sponsorship request ${publicId} received`,
+    preheader: `${templeCount} temple ${templeCount === 1 ? 'frame' : 'frames'} are now in the curator review queue.`,
+    html: `<div style="font-family:Arial,Helvetica,sans-serif;color:#17130c">
+      <p style="margin:0 0 10px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#8a6d1f">Sponsorship Atelier</p>
+      <h1 style="margin:0 0 18px;font-family:Georgia,serif;font-size:28px;font-weight:400">Your constellation is with the curators.</h1>
+      <p style="line-height:1.7">Thank you, <strong>${escapeHtml(businessName)}</strong>. We received <strong>${escapeHtml(publicId)}</strong> for ${templeCount} temple ${templeCount === 1 ? 'frame' : 'frames'}.</p>
+      <table style="width:100%;border-collapse:collapse;margin:20px 0;font-size:14px"><tr><td style="padding:10px 0;border-bottom:1px solid #ddd4bd;color:#625e56">Review model</td><td style="padding:10px 0;border-bottom:1px solid #ddd4bd;text-align:right;font-weight:600">${pricingPreference === 'price_on_request' ? 'Price on request' : 'Complimentary founding placement'}</td></tr><tr><td style="padding:10px 0;color:#625e56">Reference</td><td style="padding:10px 0;text-align:right;font-weight:600">${escapeHtml(publicId)}</td></tr></table>
+      <p style="line-height:1.7">We will notify you when the review is complete. You can follow every selection, upload creative, and manage approvals from your Sponsorship workspace.</p>
+      <p style="margin:26px 0"><a href="${PLATFORM_URL}/account/sponsorship/" style="display:inline-block;background:#d4af37;color:#08090b;padding:14px 24px;text-decoration:none;border-radius:7px;font-weight:700">Open Sponsorship</a></p>
+    </div>`,
+  });
+}
+
+async function notifyCheckoutRecovery({ email, order, recoveryUrl }) {
+  return module.exports.sendEmail({
+    to: email,
+    subject: `Complete your PuniCodex order ${order.order_ref}`,
+    preheader: `${order.product_name} is still waiting in the Reliquary.`,
+    html: `<div style="font-family:Arial,Helvetica,sans-serif;color:#17130c">
+      <p style="margin:0 0 10px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#8a6d1f">The Reliquary</p>
+      <h1 style="margin:0 0 18px;font-family:Georgia,serif;font-size:28px;font-weight:400">Your selection is still here.</h1>
+      <p style="line-height:1.7">Your checkout for <strong>${escapeHtml(order.product_name)}</strong> was left unfinished. No payment has been taken.</p>
+      <table style="width:100%;border-collapse:collapse;margin:20px 0;font-size:14px"><tr><td style="padding:10px 0;border-bottom:1px solid #ddd4bd;color:#625e56">Order reference</td><td style="padding:10px 0;border-bottom:1px solid #ddd4bd;text-align:right;font-weight:600">${escapeHtml(order.order_ref)}</td></tr><tr><td style="padding:10px 0;color:#625e56">Selection</td><td style="padding:10px 0;text-align:right">${escapeHtml(order.variant_label || 'One size')} × ${Number(order.quantity) || 1}</td></tr></table>
+      <p style="margin:26px 0"><a href="${escapeHtml(recoveryUrl)}" style="display:inline-block;background:#d4af37;color:#08090b;padding:14px 24px;text-decoration:none;border-radius:7px;font-weight:700">Return to your selection</a></p>
+      <p style="color:#625e56;font-size:12px;line-height:1.7">This is a one-time checkout reminder. You will not receive another recovery email for this order.</p>
+    </div>`,
+  });
+}
+
 module.exports = {
   sendEmail,
   notifyUploadReady,
@@ -1414,6 +1501,9 @@ module.exports = {
   notifyIdentityActivation,
   notifyIdentityPasswordReset,
   notifyScholarsInvitation,
+  notifyAccountWelcome,
+  notifySponsorshipRequestReceived,
+  notifyCheckoutRecovery,
   notifyCareersApplication,
   notifyUniversityCallBooked,
   notifyUniversityCallConfirmation,

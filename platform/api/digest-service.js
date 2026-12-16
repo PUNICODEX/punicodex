@@ -55,6 +55,23 @@ async function recordDigestEntry(kind, target, detail, sentAt) {
   );
 }
 
+async function claimDigestEntry(kind, target, detail) {
+  ensureSchema();
+  const result = await run(
+    `INSERT INTO digest_log (kind, target, detail, sent_at) VALUES ($1, $2, $3, 'reserved')
+     ON CONFLICT(kind, target, detail, sent_at) DO NOTHING`,
+    [kind, target, detail]
+  );
+  return result.changes > 0;
+}
+
+async function releaseDigestEntry(kind, target, detail) {
+  await run(
+    "DELETE FROM digest_log WHERE kind = $1 AND target = $2 AND detail = $3 AND sent_at = 'reserved'",
+    [kind, target, detail]
+  );
+}
+
 // ─────────────────────────────────────────────────────────────
 // Formatting helpers
 // ─────────────────────────────────────────────────────────────
@@ -360,7 +377,7 @@ async function cancelPatron({ patronId, email: accountEmail }) {
 async function sendAdminAlert({ kind, subject, html }) {
   const to = process.env.ADMIN_EMAIL || 'punicodex@gmail.com';
   console.log(`[digest] admin alert (${kind}): ${subject}`);
-  return email.sendEmail({ to, subject, html });
+  return email.sendEmail({ to, subject, html, design: 'admin' });
 }
 
 /** Admin alert for a completed patron signup (Stripe webhook activation). */
@@ -406,15 +423,194 @@ async function alertStoreFulfillmentFailed(order, reason) {
   });
 }
 
+async function sendAdminAlertOnce({ kind, target, detail, subject, html }) {
+  const claimed = await claimDigestEntry(kind, target, detail);
+  if (!claimed) return { success: true, skipped: true };
+  try {
+    const result = await sendAdminAlert({ kind, subject, html });
+    if (!result.success) throw new Error(result.error || 'Admin delivery failed');
+    return result;
+  } catch (error) {
+    await releaseDigestEntry(kind, target, detail);
+    throw error;
+  }
+}
+
+function adminAlertHtml({ title, summary, rows, actionUrl = null, actionLabel = null }) {
+  const table = rows
+    .map(
+      ([label, value]) =>
+        `<tr><td style="padding:6px;color:#666">${email.escapeHtml(label)}</td><td style="padding:6px;text-align:right;font-weight:600">${email.escapeHtml(value)}</td></tr>`
+    )
+    .join('');
+  return `<div style="font-family:system-ui,sans-serif;max-width:520px;margin:0 auto;color:#111">
+    <h2 style="color:#d4af37">PuniCodex — ${email.escapeHtml(title)}</h2>
+    <p>${email.escapeHtml(summary)}</p>
+    <table style="width:100%;border-collapse:collapse;font-size:.9rem;margin:1rem 0">${table}</table>
+    ${actionUrl ? `<p><a href="${email.escapeHtml(actionUrl)}" style="color:#8a6d1f">${email.escapeHtml(actionLabel || 'Open admin portal')}</a></p>` : ''}
+  </div>`;
+}
+
+async function alertStoreOrderPaid(order) {
+  return sendAdminAlertOnce({
+    kind: 'admin-store-order-paid',
+    target: order.order_ref,
+    detail: 'paid',
+    subject: `New store order ${order.order_ref} — $${(Number(order.gross_cents || 0) / 100).toFixed(2)}`,
+    html: adminAlertHtml({
+      title: 'New Paid Store Order',
+      summary: 'A Reliquary order has been paid and is entering fulfillment.',
+      rows: [
+        ['Order', order.order_ref],
+        ['Product', `${order.product_name} × ${Number(order.quantity) || 1}`],
+        ['Gross', `$${(Number(order.gross_cents || 0) / 100).toFixed(2)}`],
+        ['Customer', order.customer_email || 'Not supplied'],
+      ],
+      actionUrl: 'https://punicodex.com/admin-portal/leasing/',
+      actionLabel: 'Review store orders',
+    }),
+  });
+}
+
+async function alertSponsorshipRequest(request, account) {
+  return sendAdminAlertOnce({
+    kind: 'admin-sponsorship-request',
+    target: request.id,
+    detail: 'created',
+    subject: `Sponsorship request ${request.publicId} — ${request.businessName}`,
+    html: adminAlertHtml({
+      title: 'Sponsorship Review Required',
+      summary: 'A new Sponsorship Atelier constellation is waiting for curator review.',
+      rows: [
+        ['Reference', request.publicId],
+        ['Business', request.businessName],
+        ['Account', account.email],
+        ['Temple frames', String(request.items?.length || 0)],
+        [
+          'Terms',
+          request.pricingPreference === 'price_on_request' ? 'Price on request' : 'Complimentary',
+        ],
+      ],
+      actionUrl: 'https://punicodex.com/admin-portal/leasing/sponsorship-requests/',
+      actionLabel: 'Review sponsorship request',
+    }),
+  });
+}
+
+async function alertSponsorshipCreative(request, item, account) {
+  return sendAdminAlertOnce({
+    kind: 'admin-sponsorship-creative',
+    target: item.id,
+    detail: item.creativePath || item.creative_path,
+    subject: `Creative ready for review — ${request.publicId}`,
+    html: adminAlertHtml({
+      title: 'Sponsorship Creative Ready',
+      summary: 'A sponsor uploaded creative for a temple selection awaiting review.',
+      rows: [
+        ['Request', request.publicId],
+        ['Business', request.businessName || request.business_name],
+        ['Temple', email.getSiteDisplayName(item.templeId || item.temple_id)],
+        ['Account', account.email],
+      ],
+      actionUrl: 'https://punicodex.com/admin-portal/leasing/sponsorship-requests/',
+      actionLabel: 'Review creative',
+    }),
+  });
+}
+
+async function alertAccountActivated(account) {
+  return sendAdminAlertOnce({
+    kind: 'admin-account-activated',
+    target: account.id,
+    detail: 'activated',
+    subject: `New PuniCodex Account — ${account.email}`,
+    html: adminAlertHtml({
+      title: 'New Account Activated',
+      summary: 'A customer completed account activation and entered PuniCodex.',
+      rows: [
+        ['Account', account.email],
+        ['Account ID', account.id],
+      ],
+      actionUrl: 'https://punicodex.com/admin-portal/identities/',
+      actionLabel: 'Open Identity Intelligence',
+    }),
+  });
+}
+
+async function alertCommonsDownload(account, work) {
+  return sendAdminAlertOnce({
+    kind: 'admin-commons-download',
+    target: `${account.id}:${work.id}`,
+    detail: 'first',
+    subject: `Commons download — ${work.title}`,
+    html: adminAlertHtml({
+      title: 'Artwork Downloaded',
+      summary: 'An authenticated customer downloaded a Commons artwork.',
+      rows: [
+        ['Artwork', work.title],
+        ['Temple', email.getSiteDisplayName(work.templeId)],
+        ['Account', account.email],
+      ],
+      actionUrl: `https://punicodex.com/${encodeURIComponent(work.templeId)}/art/?view=commons&art=${encodeURIComponent(work.id)}`,
+      actionLabel: 'View artwork',
+    }),
+  });
+}
+
+async function alertAdminLogin(user) {
+  return sendAdminAlert({
+    kind: 'admin-portal-login',
+    subject: `Admin portal login — ${user.email}`,
+    html: adminAlertHtml({
+      title: 'Admin Portal Login',
+      summary: 'A privileged portal session was created.',
+      rows: [
+        ['User', user.email],
+        ['Role', user.role],
+        ['Time', new Date().toISOString()],
+      ],
+    }),
+  });
+}
+
+async function alertAdminLockout(emailHash) {
+  return sendAdminAlertOnce({
+    kind: 'admin-portal-lockout',
+    target: emailHash,
+    detail: new Date().toISOString().slice(0, 13),
+    subject: 'Admin portal account locked after failed logins',
+    html: adminAlertHtml({
+      title: 'Admin Login Lockout',
+      summary: 'Five failed password attempts locked an admin account for 15 minutes.',
+      rows: [
+        ['Account hash', emailHash],
+        ['Time', new Date().toISOString()],
+      ],
+      actionUrl: 'https://punicodex.com/admin-portal/users/',
+      actionLabel: 'Review admin users',
+    }),
+  });
+}
+
 module.exports = {
   sendWeeklyDigest,
   sendExpiryReminders,
   cancelPatron,
   sendAdminAlert,
+  sendAdminAlertOnce,
   alertPatronSignup,
   alertStoreFulfillmentFailed,
+  alertStoreOrderPaid,
+  alertSponsorshipRequest,
+  alertSponsorshipCreative,
+  alertAccountActivated,
+  alertCommonsDownload,
+  alertAdminLogin,
+  alertAdminLockout,
   hasDigestEntry,
   recordDigestEntry,
+  claimDigestEntry,
+  releaseDigestEntry,
   isoWeekString,
   formatVisibleMs,
 };

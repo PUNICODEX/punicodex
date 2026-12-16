@@ -324,6 +324,34 @@ test('notifyPaymentFailed links the dashboard and escapes its fields', async () 
   assert.ok(!sent[0].html.includes('<b>Bad</b>'), 'no raw HTML injection');
 });
 
+test('shared email layout brands public mail and carries one-click unsubscribe headers', async () => {
+  const sent = await withCapturedEmails(async (email) => {
+    await email.sendEmail({
+      to: 'subscriber@example.com',
+      subject: 'A new Herald release',
+      html: '<p>Release copy</p>',
+      design: 'marketing',
+      preferencesUrl: 'https://punicodex.com/email/preferences/?token=abc',
+      unsubscribeUrl: 'https://punicodex.com/api/email/unsubscribe/?token=abc',
+    });
+    await email.sendEmail({
+      to: 'ops@punicodex.com',
+      subject: 'Operational alert',
+      html: '<p>New order</p>',
+      design: 'admin',
+    });
+  });
+  assert.ok(sent[0].html.includes('punicodex-lockup-horizontal-gold.png'));
+  assert.ok(sent[0].html.includes('Release copy'));
+  assert.ok(sent[0].html.includes('Email preferences'));
+  assert.strictEqual(
+    sent[0].headers['List-Unsubscribe'],
+    '<https://punicodex.com/api/email/unsubscribe/?token=abc>'
+  );
+  assert.strictEqual(sent[0].headers['List-Unsubscribe-Post'], 'List-Unsubscribe=One-Click');
+  assert.ok(!sent[1].html.includes('punicodex-lockup-horizontal-gold.png'));
+});
+
 test('sendEmail retries a transient network failure before reporting success', async () => {
   const emailPath = require.resolve('../platform/api/email.js');
   const originalFetch = globalThis.fetch;

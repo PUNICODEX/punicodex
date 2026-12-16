@@ -58,6 +58,14 @@ const ROUTES = [
     load: () => require('../platform/api-handlers/root/entry/[id]/index.js'),
   },
   {
+    segments: ['email', 'preferences'],
+    load: () => require('../platform/api-handlers/root/email/preferences.js'),
+  },
+  {
+    segments: ['email', 'unsubscribe'],
+    load: () => require('../platform/api-handlers/root/email/unsubscribe.js'),
+  },
+  {
     segments: ['flagships'],
     load: () => require('../platform/api-handlers/root/flagships/index.js'),
   },

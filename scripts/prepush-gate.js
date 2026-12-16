@@ -87,6 +87,18 @@ const RULES = [
     suites: ['Browser E2E Tests'],
   },
   {
+    pattern:
+      /^platform\/(?:api\/(?:email|email-layout|email-engagement|checkout-recovery|digest-service)\.js$|db\/migrate-email-engagement\.js$|api-handlers\/(?:root\/email\/|admin\/portal\/newsletter\/campaigns\/)|public\/admin-portal\/newsletter\/)|^api\/cron\/(?:checkout-recovery|email-campaigns)\/|^email\/preferences\/|^test\/email-engagement\.test\.js$/,
+    suites: [
+      'Email Safety Tests',
+      'Email Engagement Tests',
+      'Newsletter Subscribe Tests',
+      'Store Webhook Tests',
+      'Membership Automation Tests',
+      'Vercel Config Contract',
+    ],
+  },
+  {
     pattern: /^\.github\/workflows\/deploy-masters\.yml$|^scripts\/(?:deploy-masters\.sh|sync-masters-legacy-root\.js|masters-legacy-root\.json)$|^test\/release-orchestration\.test\.js$/,
     suites: ['Release Orchestration Tests'],
   },

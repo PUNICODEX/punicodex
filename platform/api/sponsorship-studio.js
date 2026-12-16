@@ -430,6 +430,20 @@ async function createRequest(account, body = {}) {
   const [request] = await hydrateRequests([
     await operational.get('SELECT * FROM sponsorship_requests WHERE id = $1', [id]),
   ]);
+  const emailApi = require('./email');
+  const alerts = require('./digest-service');
+  await Promise.all([
+    emailApi
+      .notifySponsorshipRequestReceived({
+        email: account.email,
+        businessName,
+        publicId,
+        templeCount: normalizedItems.length,
+        pricingPreference,
+      })
+      .catch(() => {}),
+    alerts.alertSponsorshipRequest(request, account).catch(() => {}),
+  ]);
   return { request, accountSetupRequired: Boolean(tenant.token) };
 }
 
@@ -444,7 +458,7 @@ async function getOwnedRequest(accountId, requestId) {
 
 async function uploadItemCreative(account, requestId, itemId, body = {}) {
   await ensureSchema();
-  await getOwnedRequest(account.id, requestId);
+  const request = await getOwnedRequest(account.id, requestId);
   const item = await operational.get(
     `SELECT i.*, s.width, s.height FROM sponsorship_request_items i
       JOIN ad_slots s ON s.id = i.slot_id WHERE i.id = $1 AND i.request_id = $2`,
@@ -465,6 +479,16 @@ async function uploadItemCreative(account, requestId, itemId, body = {}) {
        updated_at = CURRENT_TIMESTAMP WHERE id = $3`,
     [staged, cleanText(body.filename, 200) || 'creative', itemId]
   );
+  await require('./digest-service')
+    .alertSponsorshipCreative(
+      {
+        publicId: request.public_id,
+        businessName: request.business_name,
+      },
+      { ...item, creativePath: staged },
+      account
+    )
+    .catch(() => {});
   return { creativePath: staged };
 }
 

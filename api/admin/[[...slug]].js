@@ -283,6 +283,10 @@ const ROUTES = [
     load: () => require('../../platform/api-handlers/admin/portal/newsletter/export/index.js'),
   },
   {
+    segments: ['portal', 'newsletter', 'campaigns'],
+    load: () => require('../../platform/api-handlers/admin/portal/newsletter/campaigns/index.js'),
+  },
+  {
     segments: ['portal', 'patrons'],
     load: () => require('../../platform/api-handlers/admin/portal/patrons/index.js'),
   },

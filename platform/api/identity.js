@@ -598,6 +598,7 @@ async function setPassword({ token, password, req, res }) {
     token: session.token,
     csrfToken: session.csrfToken,
     account: sanitizeAccount(await getAccountById(account.id)),
+    purpose: row.purpose,
   };
 }
 
