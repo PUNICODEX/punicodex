@@ -274,6 +274,9 @@ async function run() {
             containerWidth: getComputedStyle(footer.querySelector('.container')).width,
             align: getComputedStyle(heading).textAlign,
             color: getComputedStyle(heading).color,
+            font: getComputedStyle(heading).fontFamily,
+            brandWidth: getComputedStyle(footer.querySelector('.footer-brand')).maxWidth,
+            footerPadding: getComputedStyle(footer).paddingTop,
           };
         });
       }
@@ -288,6 +291,10 @@ async function run() {
         'world/sacred',
         'authenticity',
         'university/book',
+        'store/merch/surya',
+        'store/merch/surya/cap',
+        'store/art',
+        'store/shipping',
       ];
       for (const width of [1366, 390]) {
         await page.setViewportSize({ width, height: 900 });
@@ -298,8 +305,13 @@ async function run() {
             throw new Error(`${route}: footer markup diverged at ${width}`);
           if (
             other.columns !== home.columns ||
+            other.gridGap !== home.gridGap ||
+            other.containerWidth !== home.containerWidth ||
             other.align !== home.align ||
-            other.color !== home.color
+            other.color !== home.color ||
+            other.font !== home.font ||
+            other.brandWidth !== home.brandWidth ||
+            other.footerPadding !== home.footerPadding
           ) {
             throw new Error(
               `${route}: footer layout diverged at ${width}: ${JSON.stringify(other)} vs home ${JSON.stringify(home)}`
@@ -566,6 +578,71 @@ async function run() {
       }
       if ((await page.locator('#temple-mobile-menu .nav-sub-toggle').count()) !== 2) {
         throw new Error('Merch temple expanders were not initialized');
+      }
+      await page.setViewportSize({ width: 1366, height: 900 });
+    });
+
+    await test('artwork deep links keep long attribution and actions scrollable in the viewport', async () => {
+      for (const viewport of [
+        { width: 1366, height: 700 },
+        { width: 390, height: 844 },
+      ]) {
+        await page.setViewportSize(viewport);
+        await page.goto(`${base}/sites/surya/art/?view=temple&art=gallery-surya-3`, {
+          waitUntil: 'domcontentloaded',
+        });
+        await page.locator('dialog.commons-viewer').waitFor({ state: 'visible' });
+        const before = await page.evaluate(() => {
+          const dialog = document.querySelector('dialog.commons-viewer');
+          const layout = dialog.querySelector('.cv-layout');
+          const content = dialog.querySelector('.cv-content');
+          const scroller = matchMedia('(max-width: 760px)').matches ? layout : content;
+          const dialogBox = dialog.getBoundingClientRect();
+          const contentBox = content.getBoundingClientRect();
+          return {
+            viewportHeight: innerHeight,
+            dialogBottom: dialogBox.bottom,
+            contentBottom: contentBox.bottom,
+            clientHeight: scroller.clientHeight,
+            scrollHeight: scroller.scrollHeight,
+            overflowY: getComputedStyle(scroller).overflowY,
+          };
+        });
+        if (before.dialogBottom > before.viewportHeight + 1) {
+          throw new Error(`${viewport.width}: viewer extends below the viewport`);
+        }
+        if (viewport.width > 760 && before.contentBottom > before.dialogBottom + 1) {
+          throw new Error(`${viewport.width}: clipped content cannot be scrolled into view`);
+        }
+        if (!['auto', 'scroll'].includes(before.overflowY)) {
+          throw new Error(`${viewport.width}: viewer scroller has overflow ${before.overflowY}`);
+        }
+        if (before.scrollHeight <= before.clientHeight) {
+          throw new Error(`${viewport.width}: long attribution has no scroll range`);
+        }
+        const after = await page.evaluate(() => {
+          const dialog = document.querySelector('dialog.commons-viewer');
+          const layout = dialog.querySelector('.cv-layout');
+          const content = dialog.querySelector('.cv-content');
+          const scroller = matchMedia('(max-width: 760px)').matches ? layout : content;
+          scroller.scrollTop = scroller.scrollHeight;
+          const scrollerBox = scroller.getBoundingClientRect();
+          const attributionBox = dialog.querySelector('.cv-attribution').getBoundingClientRect();
+          const actionsBox = dialog.querySelector('.cv-actions').getBoundingClientRect();
+          return {
+            scrollTop: scroller.scrollTop,
+            scrollerBottom: scrollerBox.bottom,
+            attributionBottom: attributionBox.bottom,
+            actionsBottom: actionsBox.bottom,
+          };
+        });
+        if (after.scrollTop <= 0) throw new Error(`${viewport.width}: viewer did not scroll`);
+        if (
+          after.attributionBottom > after.scrollerBottom + 1 ||
+          after.actionsBottom > after.scrollerBottom + 1
+        ) {
+          throw new Error(`${viewport.width}: attribution actions remain below the scrollport`);
+        }
       }
       await page.setViewportSize({ width: 1366, height: 900 });
     });

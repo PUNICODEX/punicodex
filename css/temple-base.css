@@ -1594,16 +1594,16 @@ a.source-badge {
     z-index: 2;
 }
 
-.footer-grid {
+.main-footer .footer-grid {
     display: grid;
     grid-template-columns: 1.5fr 1fr;
     gap: 4rem;
     margin-bottom: 3rem;
 }
 
-.footer-brand { max-width: 300px; }
+.main-footer .footer-brand { max-width: 300px; }
 
-.footer-logo {
+.main-footer .footer-logo {
     font-family: var(--font-display);
     font-size: 1.5rem;
     font-weight: 700;
@@ -1615,48 +1615,48 @@ a.source-badge {
     transition: color 0.3s ease;
 }
 
-.footer-logo:hover { color: var(--primary-bright); }
+.main-footer .footer-logo:hover { color: var(--primary-bright); }
 
-.footer-tagline {
+.main-footer .footer-tagline {
     font-size: 0.9rem;
     color: var(--white-dim);
     line-height: 1.7;
 }
 
-.footer-info {
+.main-footer .footer-info {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 2rem;
 }
 
-.footer-block {
+.main-footer .footer-block {
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
 }
 
-.footer-label {
+.main-footer .footer-label {
     font-size: 0.7rem;
     letter-spacing: 0.2em;
     text-transform: uppercase;
     color: var(--white-dim);
 }
 
-.footer-value {
+.main-footer .footer-value {
     font-family: var(--font-mono);
     font-size: 0.85rem;
     color: var(--primary);
     word-break: break-word;
 }
 
-.footer-seal {
+.main-footer .footer-seal {
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 2rem 0;
 }
 
-.footer-logomark {
+.main-footer .footer-logomark {
     width: 120px;
     height: auto;
     opacity: 0.7;
@@ -1664,12 +1664,12 @@ a.source-badge {
     transition: opacity 0.3s ease, filter 0.3s ease;
 }
 
-.footer-logomark:hover {
+.main-footer .footer-logomark:hover {
     opacity: 0.95;
     filter: brightness(2) contrast(1.25);
 }
 
-.footer-bottom {
+.main-footer .footer-bottom {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1680,13 +1680,13 @@ a.source-badge {
     border-top: 1px solid var(--white-faint);
 }
 
-.footer-credit {
+.main-footer .footer-credit {
     font-size: 0.8rem;
     color: var(--white-dim);
     letter-spacing: 0.1em;
 }
 
-.hekaweb-credit {
+.main-footer .hekaweb-credit {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
@@ -1698,12 +1698,12 @@ a.source-badge {
     transition: color 0.25s ease, transform 0.25s ease;
 }
 
-.hekaweb-credit:hover {
+.main-footer .hekaweb-credit:hover {
     color: var(--primary);
     transform: translateY(-1px);
 }
 
-.hekaweb-name {
+.main-footer .hekaweb-name {
     font-weight: 700;
     background: linear-gradient(90deg, var(--primary), var(--primary-bright), var(--primary));
     background-size: 200% auto;
@@ -1714,7 +1714,7 @@ a.source-badge {
     filter: drop-shadow(0 0 5px rgba(212, 175, 55, 0.25));
 }
 
-.hekaweb-credit:hover .hekaweb-name {
+.main-footer .hekaweb-credit:hover .hekaweb-name {
     filter: drop-shadow(0 0 10px rgba(212, 175, 55, 0.55));
 }
 
@@ -1723,7 +1723,7 @@ a.source-badge {
 }
 
 @media (min-width: 640px) {
-    .footer-bottom {
+    .main-footer .footer-bottom {
         flex-direction: row;
         justify-content: space-between;
         text-align: left;
@@ -1770,8 +1770,8 @@ a.source-badge {
     .domains-grid { grid-template-columns: repeat(2, 1fr); }
     .pantheon-content { grid-template-columns: 1fr; text-align: center; }
     .pantheon-mascot { order: -1; }
-    .footer-grid { grid-template-columns: 1fr; gap: 2rem; }
-    .footer-info { grid-template-columns: 1fr; }
+    .main-footer .footer-grid { grid-template-columns: 1fr; gap: 2rem; }
+    .main-footer .footer-info { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 768px) {
@@ -3228,7 +3228,7 @@ a.crosslink:focus-visible {
 
 /* ─── Temple footer — hub-mirror redesign ───
    Identity block + the six wing hubs from nav-tree.js. Scoped to
-   .temple-footer so the legacy .footer-* blocks keep working during
+   .temple-footer so the legacy .main-footer .footer-* blocks keep working during
    transition. */
 .temple-footer .tf-grid {
     display: grid;

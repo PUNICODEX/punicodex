@@ -1,6 +1,7 @@
 .commons-viewer {
   width: min(1120px, 94vw);
   max-height: 92vh;
+  max-height: 92dvh;
   padding: 0;
   overflow: hidden;
   color: var(--ink, #f0ebdf);
@@ -18,14 +19,19 @@
 .cv-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(320px, 0.8fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
   max-height: 92vh;
+  max-height: 92dvh;
 }
 
 .cv-media {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 520px;
+  min-width: 0;
+  min-height: min(520px, 92vh);
+  min-height: min(520px, 92dvh);
   overflow: hidden;
   background: #000;
 }
@@ -35,13 +41,18 @@
   width: 100%;
   height: 100%;
   max-height: 92vh;
+  max-height: 92dvh;
   object-fit: contain;
 }
 
 .cv-content {
   position: relative;
+  min-width: 0;
+  min-height: 0;
   padding: 2rem 1.6rem 1.4rem;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
 }
 
 .cv-close {
@@ -194,7 +205,9 @@
 @media (max-width: 760px) {
   .cv-layout {
     grid-template-columns: 1fr;
+    grid-template-rows: none;
     overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   .cv-media {
@@ -209,6 +222,7 @@
   .cv-content {
     overflow: visible;
     padding: 1.4rem 1rem 1rem;
+    scrollbar-gutter: auto;
   }
 
   .cv-facts div {

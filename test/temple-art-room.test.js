@@ -30,6 +30,10 @@ test('every built flagship has an Art room with the four pills', () => {
   for (const a of built) {
     const html = read(path.join('sites', a.id, 'art', 'index.html'));
     assert.ok(html, `${a.id}: art/index.html missing`);
+    assert.ok(
+      html.includes('/css/commons-viewer.css?v=2'),
+      `${a.id}: scrollable artwork viewer stylesheet missing`
+    );
     for (const cat of ['all', 'temple', 'creatives', 'commons']) {
       assert.ok(html.includes(`data-cat="${cat}"`), `${a.id}: art room missing the ${cat} pill`);
     }

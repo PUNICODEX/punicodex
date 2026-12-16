@@ -72,6 +72,31 @@ test('store entrance + art department + every collection + every product page ex
   assert.strictEqual(missing.length, 0, `${missing.length} pages missing`);
 });
 
+test('every store page matches its footer stylesheet to its chrome', () => {
+  const bad = [];
+  for (const file of walk(path.join(ROOT, 'store'))) {
+    const html = fs.readFileSync(file, 'utf8');
+    const rel = path.relative(ROOT, file).replace(/\\/g, '/');
+    const footerLinks = html.match(/href="\/css\/footer\.css\?v=8"/g) || [];
+    const footerAt = html.indexOf('href="/css/footer.css?v=8"');
+    const mainAt = html.indexOf('href="/css/main.css');
+    const templeAt = html.indexOf('href="/css/temple-base.css');
+    const needsFooterReset = templeAt !== -1;
+    if (
+      footerLinks.length !== (needsFooterReset ? 1 : 0) ||
+      (html.match(/<footer class="site-footer">/g) || []).length !== 1 ||
+      (needsFooterReset && (footerAt < mainAt || footerAt < templeAt))
+    ) {
+      bad.push(rel);
+    }
+  }
+  assert.deepStrictEqual(
+    bad.slice(0, 10),
+    [],
+    `${bad.length} store pages have footer cascade drift`
+  );
+});
+
 test('the store entrance presents the Merch and Art departments', () => {
   const html = read('store/index.html');
   assert.ok(html.includes('href="/store/merch/"'), 'entrance: no Merch department link');

@@ -202,7 +202,7 @@ function renderTempleArt(a) {
 <link rel="stylesheet" href="../styles.css?v=${cssPin}">
 <link rel="stylesheet" href="/css/temple-base.css?v=perf26">
 <link rel="stylesheet" href="/css/pc-fx.css?v=1">
-<link rel="stylesheet" href="/css/commons-viewer.css?v=1">
+<link rel="stylesheet" href="/css/commons-viewer.css?v=2">
 <link rel="stylesheet" href="/css/footer.css?v=8">
 <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>
 <script type="application/ld+json">${JSON.stringify(breadcrumbLd)}</script>
